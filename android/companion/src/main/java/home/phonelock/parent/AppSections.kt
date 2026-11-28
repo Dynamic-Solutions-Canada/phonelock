@@ -154,8 +154,24 @@ internal fun AppIconGrid(
 }
 
 /**
+ * Apps the schedule allows in the current situation but whose daily limit has run out today, so the device has
+ * taken them off its home screen. A grant brings one back for a while (extra time on top of the limit), so one
+ * with a grant running is shown with the other apps allowed for a while, not as scheduled.
+ */
+@Composable
+private fun timedOutNow(dev: String, state: PhoneState): Set<String> {
+    val limits by AppTime.limits.collectAsState()
+    val today by AppTime.today.collectAsState()
+    val bit = modeBit(state.mode)
+    return AppTime.timedOutApps(limits[dev].orEmpty(), today[dev])
+        .filter { it in state.home && (state.masks[it] ?: (MODE_NORMAL or MODE_LIMITED)) and bit != 0 }
+        .toSet()
+}
+
+/**
  * "Allowed right now", mirroring the device's home screen: scheduled apps (tap to pause), apps allowed for a
- * while (tap to extend or stop) and apps paused for a while (greyed out; tap to allow again).
+ * while (tap to extend or stop) and apps paused for a while (greyed out; tap to allow again). Apps whose daily
+ * limit has run out are under "Not allowed right now" instead.
  */
 @Composable
 internal fun AllowedNowSection(dev: String, state: PhoneState, now: Long) {
@@ -167,8 +183,11 @@ internal fun AllowedNowSection(dev: String, state: PhoneState, now: Long) {
     // for a while (only those the schedule would otherwise allow now).
     // Wi-Fi and Bluetooth have their own section (DeviceControlsSection), not app icons.
     val forNow = appsOnly(state.home).filter { (state.masks[it] ?: (MODE_NORMAL or MODE_LIMITED)) and bit != 0 }
-    val paused = state.blocks.filterValues { it > now }.filterKeys { it in forNow }
-    val scheduled = phoneFirst(state, forNow - paused.keys)
+    // Out of time today: under "Not allowed right now", or under "allowed for a while" when given more time.
+    // A paused one goes there too, since allowing it again wouldn't bring it back before midnight.
+    val timedOut = timedOutNow(dev, state)
+    val paused = state.blocks.filterValues { it > now }.filterKeys { it in forNow && it !in timedOut }
+    val scheduled = phoneFirst(state, forNow - paused.keys - timedOut)
     val live = state.grants.filterValues { it > now }.filterKeys { !DeviceControls.isControl(it) }
     // Wi-Fi and Bluetooth allowed now (by schedule and not paused, or for a while): pills after the icons.
     val controlsNow = DeviceControls.ALL.filter { id ->
@@ -289,22 +308,27 @@ internal fun modeBit(mode: String) = when (mode) {
 }
 
 /**
- * "Not allowed right now": apps blocked at the moment (unscheduled, outside their hours, or paused); tap
- * one, then pick a length to allow it for a while. Hiding apps lives in the full app list.
+ * "Not allowed right now": apps blocked at the moment (unscheduled, outside their hours, paused, or out of
+ * time today); tap one, then pick a length to allow it for a while. For an app out of time, that is extra
+ * time on top of its daily limit. Hiding apps lives in the full app list.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NotAllowedNowSection(dev: String, state: PhoneState) {
     var pick by remember(dev) { mutableStateOf<String?>(null) }
-    // Unscheduled apps, scheduled ones the current situation excludes (e.g. at bedtime), and paused ones.
+    // Unscheduled apps, scheduled ones the current situation excludes (e.g. at bedtime), paused ones, and
+    // ones whose daily limit has run out.
     val bit = modeBit(state.mode)
     val nowMs = System.currentTimeMillis()
     // Paused apps that the schedule allows now appear greyed out under "Allowed right now" instead; ones the
     // schedule excludes anyway are listed here as usual.
     val outOfHours = appsOnly(state.home).filter { (state.masks[it] ?: (MODE_NORMAL or MODE_LIMITED)) and bit == 0 }
     val paused = state.blocks.filterValues { it > nowMs }.filterKeys { it in outOfHours }
-    val blockedNow = outOfHours
+    // Out of time today and not already given more time (those are under "Allowed right now").
+    val timedOut = timedOutNow(dev, state).filter { (state.grants[it] ?: 0) <= nowMs }
+    val blockedNow = outOfHours + timedOut
     val grantable = phoneFirst(state, appsOnly(blockedNow + state.others).distinct())
+    val timesUp = stringResource(R.string.apps_times_up_note)
     // Wi-Fi and Bluetooth not allowed now (out of hours, paused, or never ticked): pills after the icons.
     val controlsOff = if (!state.full || DeviceControls.ALL.none { it in state.home || it in state.others || it in state.notOffered }) {
         emptyList() // not known yet, or a lock app too old to have them
@@ -323,7 +347,8 @@ internal fun NotAllowedNowSection(dev: String, state: PhoneState) {
             state,
             grantable,
             onTap = { pick = it },
-            notes = paused.mapValues { stringResource(R.string.apps_paused_until_note, time(it.value)) },
+            notes = paused.mapValues { stringResource(R.string.apps_paused_until_note, time(it.value)) } +
+                timedOut.associateWith { timesUp },
         )
         ControlPills(dev, controlsOff, label = { id ->
             state.blocks[id]?.takeIf { it > nowMs }?.let { stringResource(R.string.apps_control_paused_until, DeviceControls.label(id), time(it)) }
@@ -332,8 +357,10 @@ internal fun NotAllowedNowSection(dev: String, state: PhoneState) {
     }
 
     pick?.let { p ->
-        // A paused app can simply be given back; any app can be allowed for a set time.
-        val unpause = if (p in paused || (state.blocks[p] ?: 0) > nowMs) {
+        // A paused app can simply be given back, unless it is out of time today; any app can be allowed for a
+        // set time.
+        val outOfTime = p in timedOut
+        val unpause = if (!outOfTime && (p in paused || (state.blocks[p] ?: 0) > nowMs)) {
             (
                 stringResource(R.string.apps_allow_again_now) to {
                     Hub.unblock(dev, p)
@@ -344,7 +371,7 @@ internal fun NotAllowedNowSection(dev: String, state: PhoneState) {
             null
         }
         LengthDialog(
-            stringResource(R.string.apps_allow_how_long, state.label(p)),
+            stringResource(if (outOfTime) R.string.apps_more_time_how_long else R.string.apps_allow_how_long, state.label(p)),
             onPick = { m ->
                 Hub.grant(dev, p, m)
                 pick = null

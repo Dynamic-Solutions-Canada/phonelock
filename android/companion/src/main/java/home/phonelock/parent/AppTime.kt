@@ -113,6 +113,17 @@ object AppTime {
 
     fun removeLimit(dev: String, id: String) = setLimits(dev, _limits.value[dev].orEmpty().filterNot { it.id == id })
 
+    /**
+     * Apps whose daily limit has run out today, from [limits] and the device's latest report [today]. A report
+     * from an earlier day says nothing about today, so it counts as none run out (the device resets at
+     * midnight). A grant brings such an app back for a while without counting against the limit, which is how
+     * parents give more time today.
+     */
+    fun timedOutApps(limits: List<TimeLimit>, today: AppTimeToday?): Set<String> {
+        val t = today?.takeIf { it.day == LocalDate.now().toString() } ?: return emptySet()
+        return limits.filter { it.id in t.out }.map { it.app }.toSet()
+    }
+
     // ---------- incoming ----------
 
     /**

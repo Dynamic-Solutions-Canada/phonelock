@@ -160,6 +160,21 @@ internal fun AppTableSection(dev: String, state: PhoneState) {
     val limits = allLimits[dev].orEmpty()
     val today = allToday[dev]
     var editingLimit by remember(dev) { mutableStateOf<TimeLimit?>(null) }
+    var givingTime by remember(dev) { mutableStateOf<String?>(null) }
+    // Apps out of time today, without extra time running: their menu offers more (a grant, which the device
+    // doesn't count against the limit).
+    val now = System.currentTimeMillis()
+    val needsTime = AppTime.timedOutApps(limits, today).filter { (state.grants[it] ?: 0) <= now }.toSet()
+    givingTime?.let { p ->
+        LengthDialog(
+            stringResource(R.string.apps_more_time_how_long, state.label(p)),
+            onPick = { m ->
+                Hub.grant(dev, p, m)
+                givingTime = null
+            },
+            onDismiss = { givingTime = null },
+        )
+    }
     editingLimit?.let { l ->
         LimitDialog(
             state,
@@ -211,6 +226,7 @@ internal fun AppTableSection(dev: String, state: PhoneState) {
                         stringResource(R.string.apps_more_for, state.label(p)),
                         enabled = state.full,
                         entries = listOfNotNull(
+                            if (p in needsTime) MenuEntry(stringResource(R.string.apps_give_more_time)) { givingTime = p } else null,
                             MenuEntry(stringResource(if (own == null) R.string.apps_set_limit else R.string.apps_change_limit)) {
                                 editingLimit = own ?: newLimit(p)
                             },

@@ -45,6 +45,9 @@
 
     <!-- Daily limits; %1$s is the allowance, such as "1 h a day" -->
     <string name="apps_limit_times_up">%1$s · Temps écoulé pour aujourd’hui</string>
+    <string name="apps_times_up_note">Temps écoulé\naujourd’hui</string>
+    <string name="apps_give_more_time">Donner plus de temps…</string>
+    <string name="apps_more_time_how_long">Combien de temps de plus pour %1$s ?</string>
     <string name="apps_limit_no_limit_today">%1$s · aucune limite aujourd’hui</string>
     <string name="apps_limit_not_allowed_today">%1$s · non autorisée aujourd’hui</string>
     <!-- %2$s is a length of time such as "35 min" -->
