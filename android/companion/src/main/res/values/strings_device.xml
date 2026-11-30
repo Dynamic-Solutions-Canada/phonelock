@@ -177,6 +177,12 @@
     <string name="device_app_available">Version 1.0.%1$d of this app is available</string>
     <!-- Button on the message above -->
     <string name="device_app_update">Update</string>
+    <!-- Name of the notification channel for this app's own updates, shown in Android's notification settings (GitHub build only). -->
+    <string name="device_app_update_channel">App updates</string>
+    <!-- Title of the notification that a newer version of this app is out; its text is device_app_available (GitHub build only). -->
+    <string name="device_app_update_title">PhoneLock update available</string>
+    <!-- Button on the main screen's card for a new version of this app: hides the card for three days. -->
+    <string name="device_app_later">Later</string>
     <!-- %1$s: the reason, one of the lowercase phrases below or one from Android -->
     <string name="device_app_update_failed">Couldn\'t update this app: %1$s</string>
     <string name="device_app_download_failed">download failed</string>

@@ -173,6 +173,12 @@
     <string name="device_app_available">このアプリのバージョン 1.0.%1$d を利用できます</string>
     <!-- Button on the message above -->
     <string name="device_app_update">アップデート</string>
+    <!-- Name of the notification channel for this app's own updates, shown in Android's notification settings (GitHub build only). -->
+    <string name="device_app_update_channel">アプリのアップデート</string>
+    <!-- Title of the notification that a newer version of this app is out; its text is device_app_available (GitHub build only). -->
+    <string name="device_app_update_title">PhoneLock のアップデートがあります</string>
+    <!-- Button on the main screen's card for a new version of this app: hides the card for three days. -->
+    <string name="device_app_later">後で</string>
     <!-- %1$s: the reason, one of the lowercase phrases below or one from Android -->
     <string name="device_app_update_failed">このアプリをアップデートできませんでした：%1$s</string>
     <string name="device_app_download_failed">ダウンロードに失敗しました</string>

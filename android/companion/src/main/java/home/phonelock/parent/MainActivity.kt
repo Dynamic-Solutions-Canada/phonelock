@@ -112,11 +112,14 @@ class MainActivity : ComponentActivity() {
         i?.dataString?.let { pendingLink.value = it }
         i?.getStringExtra("device")?.let { selected.value = it }
         i?.getStringExtra("page")?.let { pageRequest.value = it }
+        // The update notification's Update button: start it here, with the app in front.
+        i?.getStringExtra(AppUpdate.EXTRA_UPDATE)?.let { AppUpdate.startFromNotification(it) }
         i?.let {
             setIntent(
                 Intent(it).setData(null).apply {
                     removeExtra("device")
                     removeExtra("page")
+                    removeExtra(AppUpdate.EXTRA_UPDATE)
                 },
             )
         }
@@ -140,6 +143,17 @@ class MainActivity : ComponentActivity() {
         Push.catchUp()
         Chat.syncAll()
         AppUpdate.checkIfDue()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // While the main screen is visible, its card shows a new version; no notification is needed.
+        AppUpdate.inFront = true
+    }
+
+    override fun onStop() {
+        AppUpdate.inFront = false
+        super.onStop()
     }
 }
 
@@ -288,6 +302,7 @@ private fun MainScreen(
                 }
                 device?.let { PushWarning(it) }
                 LostDevicesHint()
+                AppUpdateHint(now)
                 SetupHints()
                 EmergencySection(dev)
 

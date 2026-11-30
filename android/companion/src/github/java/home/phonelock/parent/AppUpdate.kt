@@ -1,10 +1,15 @@
 package home.phonelock.parent
 
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,13 +22,18 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.File
 import java.io.FileNotFoundException
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.concurrent.thread
 
 /**
  * Updates this app (GitHub build) from the public PhoneLock releases, the same place the lock app updates
- * from. A small version file (parent-app-version.json: {versionCode, sha256, size}) is checked when the app
- * comes to the front, at most every few hours; a newer version is announced once in the snackbar and offered
- * in Settings. Nothing is downloaded until the parent taps Update (the APK is large), and Android always asks
- * them to confirm the install, since this app isn't a device owner.
+ * from. A small version file (parent-app-version.json: {versionCode, sha256, size}) is checked at most every
+ * few hours, when the app comes to the front and from an hourly alarm ([Tick]), so a parent who doesn't open
+ * the app still hears of it, whether or not the background connection runs. A newer version is announced once
+ * by notification (not while the app is in front, where the main screen's card already shows it), and offered
+ * on the main screen until the parent updates or taps Later, and in Settings. Nothing is downloaded until the parent taps Update (the APK is large), and the
+ * download and install always start from the app in front, since Android won't show its install confirmation
+ * for an app in the background.
  *
  * The download must match the advertised checksum, be this app, be the advertised newer version, and be
  * signed with the same key as the installed app; otherwise it is deleted and never installed.
@@ -38,6 +48,25 @@ object AppUpdate {
 
     private const val CHECK_EVERY_MS = 6 * 3600_000L
 
+    /** How soon a check that failed (no connection to GitHub) is tried again. */
+    private const val RETRY_MS = 30 * 60_000L
+
+    /** How long Later hides the main screen's update card. */
+    private const val LATER_MS = 3 * 24 * 3600_000L
+
+    /** The notification channel for this app's own updates, and the one notification it shows. */
+    private const val CHANNEL = "updates"
+    private const val NOTIFICATION_ID = 0x5550
+
+    /**
+     * The extra on MainActivity's intent from the notification's Update button: a one-time token, so the update
+     * starts once open. MainActivity is exported, so a plain flag would let any app start the download.
+     */
+    const val EXTRA_UPDATE = "update"
+
+    /** How often the alarm looks; [checkIfDue] decides whether a check is actually due. */
+    private const val TICK_MS = AlarmManager.INTERVAL_HOUR
+
     /** Far above the real size (about 55 MB), only to stop a runaway download. */
     private const val MAX_APK = 200L * 1024 * 1024
 
@@ -48,6 +77,12 @@ object AppUpdate {
     private val _state = MutableStateFlow(UpdateState())
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
+    /** Whether the main screen is in front (set by MainActivity): then a new version needs no notification. */
+    @Volatile var inFront = false
+
+    /** True while a check runs, so the alarm and the app coming to the front never check at once. */
+    private val checking = AtomicBoolean(false)
+
     /** Called once at app start; shows a newer version found by an earlier check straight away. */
     fun init(c: Context) {
         app = c.applicationContext
@@ -55,50 +90,114 @@ object AppUpdate {
             installed = installedVersion(),
             latest = prefs.latest,
             size = prefs.size,
+            laterVersion = prefs.laterVersion,
+            laterUntil = prefs.laterUntil,
         )
-    }
-
-    /** Checks for a newer release if the last check was long enough ago (the app came to the front). */
-    fun checkIfDue() {
-        if (System.currentTimeMillis() - prefs.checkedAt >= CHECK_EVERY_MS) check(asked = false)
+        // Updated (or the release withdrawn): an old announcement no longer applies.
+        if (!_state.value.available) cancelNotification()
+        scheduleTicks()
     }
 
     /**
-     * Fetches the newest release's version file. [asked] is true when the parent tapped "Check for update",
-     * so the result is always said; a background check speaks only to announce a version once.
+     * The hourly alarm that keeps checking while the app isn't open. Inexact and not waking the phone: Android
+     * runs it alongside other work, and a check every few hours is all it needs. Set again at each app start
+     * (alarms don't survive a restart of the phone; the app starts again at boot).
      */
-    fun check(asked: Boolean) {
-        scope.launch {
-            try {
-                val v = fetchVersion()
-                prefs.checkedAt = System.currentTimeMillis()
-                if (v == null) {
-                    // Releases from before this updater have no version file for this app.
-                    if (asked) Undo.notify(Strings.get(R.string.device_app_none_published))
-                    return@launch
-                }
-                remember(v)
-                val st = _state.value
-                when {
-                    !st.available -> if (asked) Undo.notify(Strings.get(R.string.device_app_up_to_date, st.installed))
+    private fun scheduleTicks() {
+        val pi = PendingIntent.getBroadcast(app, 0, Intent(app, Tick::class.java), PendingIntent.FLAG_IMMUTABLE)
+        app.getSystemService(AlarmManager::class.java)
+            .setInexactRepeating(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + TICK_MS, TICK_MS, pi)
+    }
 
-                    asked -> offer(st.latest)
-
-                    prefs.announced != st.latest -> {
-                        prefs.announced = st.latest
-                        offer(st.latest)
-                    }
+    /** The alarm: checks if one is due, off the main thread, keeping the app alive until it's done. */
+    class Tick : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            val pending = goAsync()
+            thread(name = "update-check") {
+                try {
+                    if (due()) runCheck(asked = false)
+                } finally {
+                    pending.finish()
                 }
-            } catch (e: Exception) {
-                Log.w(TAG, "check: $e")
-                if (asked) Undo.notify(Strings.get(R.string.device_app_check_failed, e.message ?: Strings.get(R.string.device_app_no_connection)))
             }
         }
+    }
+
+    /** Whether the last check (or failed attempt) was long enough ago. */
+    private fun due(): Boolean = System.currentTimeMillis() - prefs.checkedAt >= CHECK_EVERY_MS
+
+    /** Checks for a newer release if one is due (the app came to the front). */
+    fun checkIfDue() {
+        if (due()) check(asked = false)
+    }
+
+    /** Later on the main screen's card: hides it for three days, or until a newer version than this one. */
+    fun later() {
+        val st = _state.value
+        val until = System.currentTimeMillis() + LATER_MS
+        prefs.later(st.latest, until)
+        // Put off on purpose: no notification for this version afterwards either.
+        prefs.announced = st.latest
+        _state.update { it.copy(laterVersion = st.latest, laterUntil = until) }
+        cancelNotification()
+    }
+
+    /**
+     * Fetches the newest release's version file, in the background. [asked] is true when the parent tapped "Check
+     * for update", so the result is always said.
+     */
+    fun check(asked: Boolean) {
+        scope.launch { runCheck(asked) }
+    }
+
+    /**
+     * The check itself, blocking; skipped when another is running. A background check speaks only to announce a
+     * new version once, by notification, and only while the app isn't in front (the main screen's card shows it
+     * there, and the notification waits for a later check once the parent has left without acting on it).
+     */
+    private fun runCheck(asked: Boolean) {
+        if (!checking.compareAndSet(false, true)) return
+        try {
+            val v = fetchVersion()
+            prefs.checkedAt = System.currentTimeMillis()
+            if (v == null) {
+                // Releases from before this updater have no version file for this app.
+                if (asked) Undo.notify(Strings.get(R.string.device_app_none_published))
+                return
+            }
+            remember(v)
+            val st = _state.value
+            when {
+                !st.available -> if (asked) Undo.notify(Strings.get(R.string.device_app_up_to_date, st.installed))
+                asked -> offer(st.latest)
+                prefs.announced != st.latest && !inFront && notifyAvailable(st.latest) -> prefs.announced = st.latest
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "check: $e")
+            // Not checked: try again in half an hour rather than in six.
+            prefs.checkedAt = System.currentTimeMillis() - CHECK_EVERY_MS + RETRY_MS
+            if (asked) Undo.notify(Strings.get(R.string.device_app_check_failed, e.message ?: Strings.get(R.string.device_app_no_connection)))
+        } finally {
+            checking.set(false)
+        }
+    }
+
+    /**
+     * The notification's Update button opened the app with [token]: starts the update if it is the token that
+     * notification carried (each works once), since an app's intent can come from any other app.
+     */
+    fun startFromNotification(token: String?) {
+        val expected = prefs.notifyToken
+        if (token.isNullOrEmpty() || token != expected) return
+        prefs.notifyToken = ""
+        install()
     }
 
     /** Downloads the newer version, verifies it, and hands it to Android to install (which asks the parent). */
     fun install() {
         if (_state.value.busy || !_state.value.available) return
+        cancelNotification()
+        prefs.announced = _state.value.latest
         _state.update { it.copy(busy = true, progress = 0f) }
         scope.launch {
             try {
@@ -137,6 +236,43 @@ object AppUpdate {
 
     /** Announces version [latest] with an Update button. */
     private fun offer(latest: Int) = Undo.action(Strings.get(R.string.device_app_available, latest), Strings.get(R.string.device_app_update)) { install() }
+
+    /**
+     * Posts the notification that version [latest] is out: tapping it opens the app (whose main screen offers the
+     * update), and its Update button opens the app and starts the update there, since the download's progress and
+     * Android's install confirmation need the app in front. False when notifications are off for this app, so
+     * the version is announced once they are back on.
+     */
+    private fun notifyAvailable(latest: Int): Boolean {
+        val nm = app.getSystemService(NotificationManager::class.java)
+        if (!nm.areNotificationsEnabled()) return false
+        // Created here rather than with the others in Hub.channels: only this build has the updater.
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, Strings.get(R.string.device_app_update_channel), NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        val token = Crypto.randomId()
+        prefs.notifyToken = token
+        fun open(code: Int, extra: String?) = PendingIntent.getActivity(
+            app,
+            code,
+            Intent(app, MainActivity::class.java).apply { if (extra != null) putExtra(EXTRA_UPDATE, extra) },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = Notification.Builder(app, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat)
+            .setContentTitle(Strings.get(R.string.device_app_update_title))
+            .setContentText(Strings.get(R.string.device_app_available, latest))
+            .setContentIntent(open(NOTIFICATION_ID, extra = null))
+            .addAction(Notification.Action.Builder(null, Strings.get(R.string.device_app_update), open(NOTIFICATION_ID + 1, token)).build())
+            .setAutoCancel(true)
+            .build()
+        nm.notify(NOTIFICATION_ID, n)
+        return true
+    }
+
+    private fun cancelNotification() {
+        app.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+    }
 
     /** Downloads the advertised APK and returns it only if every check passes; otherwise deletes it and throws. */
     private fun downloadVerified(): File {

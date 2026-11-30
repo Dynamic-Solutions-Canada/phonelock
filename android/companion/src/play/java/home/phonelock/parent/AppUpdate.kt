@@ -17,9 +17,17 @@ object AppUpdate {
 
     fun init(c: Context) {}
 
+    const val EXTRA_UPDATE = "update"
+
+    @Volatile var inFront = false
+
     fun checkIfDue() {}
 
     fun check(asked: Boolean) {}
 
+    fun startFromNotification(token: String?) {}
+
     fun install() {}
+
+    fun later() {}
 }

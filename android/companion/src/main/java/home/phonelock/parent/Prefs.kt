@@ -199,4 +199,18 @@ internal class AppUpdatePrefs(c: Context) : PrefsFile(c, "appupdate") {
     var announced: Int
         get() = p.getInt("announced", 0)
         set(v) = save { putInt("announced", v) }
+
+    /** The version the parent last put off with Later on the main screen, and until when (ms). */
+    val laterVersion: Int get() = p.getInt("later_version", 0)
+    val laterUntil: Long get() = p.getLong("later_until", 0)
+
+    /** The one-time token the update notification's Update button carries; empty when none is pending. */
+    var notifyToken: String
+        get() = p.getString("notify_token", "") ?: ""
+        set(v) = save { putString("notify_token", v) }
+
+    fun later(version: Int, until: Long) = save {
+        putInt("later_version", version)
+        putLong("later_until", until)
+    }
 }

@@ -14,6 +14,8 @@
 
     <application>
         <receiver android:name=".AppUpdate$Result" android:exported="false" />
+        <!-- AppUpdate's hourly alarm: checks for a new version every few hours while the app isn't open. -->
+        <receiver android:name=".AppUpdate$Tick" android:exported="false" />
 
         <service
             android:name=".ParentService"
