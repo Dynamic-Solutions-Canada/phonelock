@@ -6,7 +6,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The family chat's thread rules: merging by cid, order by seq, the sync mark, resending and unread counts. */
+/**
+ * The family chat's thread rules: merging by cid, order by seq, the sync mark, resending, unread counts, and
+ * the parents' colours and seen dots.
+ */
 class ChatThreadTest {
     private fun msg(cid: String, seq: Long = 0, at: Long = 0, from: String = "phone", mine: Boolean = false, sentAt: Long = 0) = ChatMessage(cid, seq, from, "hi $cid", at, mine = mine, sentAt = sentAt)
 
@@ -79,10 +82,11 @@ class ChatThreadTest {
     }
 
     @Test
-    fun ownMessagesGoFromSendingToDeliveredToSeen() {
+    fun ownMessagesGoFromSendingToDelivered() {
         val t = ChatThread(read = 3)
         assertEquals(ChatStatus.SENDING, t.status(msg("p", mine = true)))
-        assertEquals(ChatStatus.SEEN, t.status(msg("s", seq = 3, mine = true)))
+        // Who has seen it is shown by the seen dots, not the status.
+        assertEquals(ChatStatus.DELIVERED, t.status(msg("s", seq = 3, mine = true)))
         assertEquals(ChatStatus.DELIVERED, t.status(msg("d", seq = 4, mine = true)))
     }
 
@@ -187,5 +191,35 @@ class ChatThreadTest {
         assertEquals(5_000L, stored.messages.single().at)
         // An older phone that sends no time keeps the one held.
         assertEquals(1_000L, t.delivered("x", 1).first.messages.single().at)
+    }
+
+    @Test
+    fun marksNeverMoveBackAndTheFirstColourNumberStays() {
+        val t = ChatThread()
+            .withPeople(mapOf("Mom" to ChatPerson(n = 2, read = 5)))
+            .withPeople(mapOf("Mom" to ChatPerson(read = 3)))
+            .withPeople(mapOf("Dad" to ChatPerson(read = 1)))
+        assertEquals(ChatPerson(n = 2, read = 5), t.people["Mom"])
+        assertEquals(0, t.colourOf("Dad"))
+        assertEquals(3, t.withPeople(mapOf("Dad" to ChatPerson(n = 3))).colourOf("Dad"))
+    }
+
+    @Test
+    fun aHistoryPageBringsThePhonesRecordOfThePeople() {
+        val t = ChatThread().withLog(listOf(msg("a", seq = 1)), 0, 0, ownRequest = true, baseline = true, people = mapOf("Mom" to ChatPerson(1, 1)))
+        assertEquals(ChatPerson(1, 1), t.people["Mom"])
+    }
+
+    @Test
+    fun seenDotsGoUnderTheNewestMessageEachPersonHasSeen() {
+        val t = ChatThread(read = 2)
+            .merge(listOf(msg("a", seq = 1), msg("b", seq = 2, from = "Dad"), msg("c", seq = 3), msg("p", from = "Me", mine = true, at = 9)))
+            .withPeople(mapOf("Mom" to ChatPerson(n = 2, read = 1), "Dad" to ChatPerson(n = 1), "Me" to ChatPerson(n = 3, read = 3)))
+        val dots = t.seenDots(ownName = "Me")
+        // The child's mark is 2 but their own message 3 is later; Dad wrote message 2; this parent gets no dot.
+        assertEquals(listOf("phone"), dots[3L])
+        assertEquals(listOf("Dad"), dots[2L])
+        assertEquals(listOf("Mom"), dots[1L])
+        assertEquals(3, dots.size)
     }
 }

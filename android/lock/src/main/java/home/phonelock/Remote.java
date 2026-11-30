@@ -515,6 +515,10 @@ public final class Remote {
                 // isn't offered (ChatLog.available).
                 if (ChatLog.available(c)) ChatLog.onParentMessage(c, m, from, serverTime);
                 break;
+            case "chatread":
+                // A parent has seen the chat this far; kept so the child and catching-up parents can see it.
+                if (ChatLog.available(c)) ChatLog.onParentRead(c, m, from);
+                break;
             case "chatsync":
                 if (ChatLog.available(c)) ChatLog.onSync(c, m);
                 break;

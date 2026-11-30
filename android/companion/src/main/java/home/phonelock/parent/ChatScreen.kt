@@ -96,8 +96,13 @@ internal fun ChatScreen(dev: String, name: String, state: PhoneState, onBack: ()
         Chat.shown(dev)
         onPauseOrDispose { if (Chat.onScreen == dev) Chat.onScreen = null }
     }
-    // Messages that arrive while the chat is open are read as they appear.
-    LaunchedEffect(thread.unread) { if (thread.unread > 0 && Chat.onScreen == dev) Chat.shown(dev) }
+    // Messages that arrive while the chat is open are read as they appear. The newest seq counts too: a message
+    // gets its seq only once the phone has stored it (and a first sync's history arrives already read), and the
+    // read mark this parent sends follows it.
+    val newestSeq = thread.messages.maxOfOrNull { it.seq } ?: 0L
+    LaunchedEffect(thread.unread, newestSeq) {
+        if (Chat.onScreen == dev && (thread.unread > 0 || newestSeq > 0)) Chat.shown(dev)
+    }
 
     Page(stringResource(R.string.chat_title), onBack, scroll = false, dev = dev, waitingOn = setOf("chat")) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -119,6 +124,8 @@ internal fun ChatScreen(dev: String, name: String, state: PhoneState, onBack: ()
 private fun ChatThreadList(dev: String, thread: ChatThread) {
     val list = rememberLazyListState()
     val messages = thread.messages
+    val ownName = Chat.ownName()
+    val dots = remember(thread, ownName) { thread.seenDots(ownName) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(messages.size) {
         now = System.currentTimeMillis()
@@ -138,26 +145,39 @@ private fun ChatThreadList(dev: String, thread: ChatThread) {
                 )
             }
             val showSender = !m.mine && (prev == null || newDay || prev.from != m.from || prev.mine)
-            ChatBubble(dev, m, if (m.mine) thread.status(m) else null, showSender)
+            val colour = if (m.mine) null else chatColour(m.from, thread)
+            ChatBubble(dev, m, colour, if (m.mine) thread.status(m) else null, showSender)
+            dots[m.seq]?.takeIf { m.seq > 0 }?.let { who ->
+                Box(Modifier.fillMaxWidth().padding(top = 2.dp), contentAlignment = Alignment.CenterEnd) {
+                    SeenDots(who, thread, label = { Chat.senderName(dev, it) })
+                }
+            }
         }
     }
 }
 
-/** One message: this parent's own on the right with its [status], others' on the left under their sender's name. */
+/**
+ * One message: this parent's own on the right with its [status], others' on the left under their sender's name,
+ * tinted in the [sender]'s colours (null for this parent's own, or a sender whose colour isn't known yet).
+ */
 @Composable
-private fun ChatBubble(dev: String, m: ChatMessage, status: ChatStatus?, showSender: Boolean) {
+private fun ChatBubble(dev: String, m: ChatMessage, sender: ChatColour?, status: ChatStatus?, showSender: Boolean) {
+    val colors = MaterialTheme.colorScheme
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = if (m.mine) Alignment.End else Alignment.Start,
     ) {
         if (showSender) {
-            Text(senderLabel(dev, m), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(senderLabel(dev, m), style = MaterialTheme.typography.labelMedium, color = sender?.accent ?: colors.primary)
         }
-        val colors = MaterialTheme.colorScheme
+        val bubble = when {
+            m.mine -> colors.primaryContainer
+            else -> sender?.bubble ?: colors.surfaceContainerHigh
+        }
         Text(
             m.text,
             Modifier.widthIn(max = 320.dp)
-                .background(if (m.mine) colors.primaryContainer else colors.surfaceContainerHigh, RoundedCornerShape(16.dp))
+                .background(bubble, RoundedCornerShape(16.dp))
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             style = MaterialTheme.typography.bodyLarge,
             color = if (m.mine) colors.onPrimaryContainer else colors.onSurface,
@@ -165,7 +185,6 @@ private fun ChatBubble(dev: String, m: ChatMessage, status: ChatStatus?, showSen
         val statusText = when (status) {
             ChatStatus.SENDING -> stringResource(R.string.chat_sending)
             ChatStatus.DELIVERED -> stringResource(R.string.chat_delivered)
-            ChatStatus.SEEN -> stringResource(R.string.chat_seen)
             null -> null
         }
         Text(

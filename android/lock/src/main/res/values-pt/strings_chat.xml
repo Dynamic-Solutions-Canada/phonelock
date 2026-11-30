@@ -19,6 +19,9 @@
     <!-- Audience: child. Under one of her messages that hasn't reached the parents yet (no connection); it is
          sent by itself later. -->
     <string name="chat_not_sent">Ainda não enviada</string>
+    <!-- Audience: child. Read aloud for the coloured dots under a message: the parents who have seen the chat up
+         to there. %1$s is their names, separated by commas. -->
+    <string name="chat_seen_by">Visto por %1$s</string>
     <!-- Audience: child. Under the thread while slow mode stops her sending. %1$s is a time (e.g. 7:05 PM). -->
     <string name="chat_wait_slow">Você pode enviar de novo às %1$s</string>
     <!-- Audience: child. Under the thread while a parent's timeout stops her sending. %1$s is a time, with the

@@ -15,12 +15,14 @@ import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * The family chat on this parent's phone (docs/chat.md): one thread per child's phone, shared with the child and
  * every other parent. The child's phone holds the history; this keeps a copy, sends this parent's messages, catches
- * up with `chatsync` and resends its own messages the phone hasn't stored. The thread rules themselves are in
+ * up with `chatsync`, resends its own messages the phone hasn't stored, and tells the others how far this parent
+ * has read (`chatread`). The thread rules themselves are in
  * [ChatThread].
  *
  * The copy is one file in the app's private storage, sealed with this phone's keystore key (SecretBox), since it
@@ -73,8 +75,8 @@ object Chat {
         _threads.value = load()
     }
 
-    /** The name this parent's messages carry, as [Hub.msg] signs them. */
-    private fun ownName(): String = Hub.parentName.value.ifBlank { "Parent" }
+    /** The name this parent's messages carry, as [Hub.msg] signs them: the name the chat knows this parent by. */
+    fun ownName(): String = Hub.parentName.value.ifBlank { "Parent" }
 
     /** Who sent a message, for display: the child's device name for the phone, else the parent's name. */
     fun senderName(dev: String, from: String): String = if (from == "phone") Hub.deviceName(dev) else from
@@ -141,16 +143,74 @@ object Chat {
 
     // ---------- the chat screen ----------
 
-    /** The chat of [dev] was on screen with everything in it: nothing there is unread, and its notification goes. */
+    /**
+     * The chat of [dev] was on screen with everything in it: nothing there is unread, its notification goes, and the
+     * others are told how far this parent has read.
+     */
     fun shown(dev: String) {
         if ((_threads.value[dev]?.unread ?: 0) > 0) change(dev) { it.allShown() }
         app.getSystemService(NotificationManager::class.java).cancel(notificationId(dev))
+        val newest = thread(dev).messages.maxOfOrNull { it.seq } ?: 0L
+        readShown.merge(dev, newest) { a, b -> maxOf(a, b) }
+        sendReadMark(dev)
+    }
+
+    // ---------- this parent's read mark ----------
+
+    /** This parent's read mark goes out at most this often per phone, like the child's (households share the hub's limits). */
+    private const val READ_EVERY_MS = 60_000L
+
+    /** The highest seq this parent has had on screen, per device. */
+    private val readShown = ConcurrentHashMap<String, Long>()
+
+    /** The highest mark sent per device, and when; in memory, so after a restart the mark is sent once more. */
+    private val readSent = ConcurrentHashMap<String, Long>()
+    private val readSentAt = ConcurrentHashMap<String, Long>()
+
+    /** Devices with a mark waiting for its minute to pass. */
+    private val readQueued: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    private val readTimer = Executors.newSingleThreadScheduledExecutor()
+
+    /**
+     * Sends `chatread` with the highest seq this parent has seen on [dev], if it moved past the last one sent: now,
+     * or when the minute since the last one is up (then with whatever has been seen by that time). It is sent
+     * quietly, and a mark that doesn't get through is sent again the next time the chat is shown or a sync finds
+     * the phone's record behind.
+     */
+    private fun sendReadMark(dev: String) {
+        if ((readShown[dev] ?: 0L) <= (readSent[dev] ?: 0L)) return
+        if (!readQueued.add(dev)) return
+        val wait = maxOf(0L, (readSentAt[dev] ?: 0L) + READ_EVERY_MS - System.currentTimeMillis())
+        readTimer.schedule({
+            readQueued.remove(dev)
+            val seq = readShown[dev] ?: 0L
+            if (seq > (readSent[dev] ?: 0L) && Hub.sendQuietly(dev, Hub.msg("chatread").put("seq", seq))) {
+                readSent[dev] = seq
+                readSentAt[dev] = System.currentTimeMillis()
+            }
+        }, wait, TimeUnit.MILLISECONDS)
+    }
+
+    /**
+     * The phone's record of this parent's mark, from a `chatlog`: if it is behind what was sent (the mark was lost
+     * while the phone was off), send it again.
+     */
+    private fun checkOwnMark(dev: String) {
+        val recorded = thread(dev).people[ownName()]?.read ?: 0L
+        if (recorded >= (readSent[dev] ?: 0L)) return
+        readSent[dev] = recorded
+        sendReadMark(dev)
     }
 
     /** Drops [dev]'s chat (the device was removed). */
     fun forget(dev: String) {
         _threads.update { it - dev }
         lastSync.remove(dev)
+        readShown.remove(dev)
+        readSent.remove(dev)
+        readSentAt.remove(dev)
+        readQueued.remove(dev)
         syncs.entries.removeAll { it.value.dev == dev }
         app.getSystemService(NotificationManager::class.java).cancel(notificationId(dev))
         save()
@@ -159,15 +219,15 @@ object Chat {
     // ---------- incoming ----------
 
     /**
-     * A chat message on [dev]'s topic: a `chat` from the child or another parent ([from]), or the phone's `chatin`,
-     * `chatread` or `chatlog`. A malformed one is dropped and logged, never allowed to stop the caller.
+     * A chat message on [dev]'s topic: a `chat` or `chatread` from the child or another parent ([from]), or the
+     * phone's `chatin` or `chatlog`. A malformed one is dropped and logged, never allowed to stop the caller.
      */
     fun handle(dev: String, m: JSONObject, from: String) {
         try {
             when (m.optString("t")) {
                 "chat" -> onChat(dev, m, from)
                 "chatin" -> if (from == "phone") onStored(dev, m)
-                "chatread" -> if (from == "phone") change(dev) { it.seenUpTo(m.optLong("seq")) }
+                "chatread" -> onRead(dev, m.optLong("seq"), from)
                 "chatlog" -> if (from == "phone") onLog(dev, m)
             }
         } catch (e: Exception) {
@@ -188,6 +248,19 @@ object Chat {
         if (msg.seq > t.synced) catchUp(dev)
     }
 
+    /**
+     * Someone has seen [dev]'s chat up to [seq]: the child ("phone"), or another parent, whose dot moves. This
+     * parent's own mark (echoed back, or from another app under the same name) is the phone's to record, not shown.
+     */
+    private fun onRead(dev: String, seq: Long, from: String) {
+        if (seq <= 0) return
+        when (from) {
+            ChatThread.PHONE -> change(dev) { it.seenUpTo(seq) }
+            ownName() -> Unit
+            else -> change(dev) { it.withPeople(mapOf(from.ifEmpty { "Parent" } to ChatPerson(read = seq))) }
+        }
+    }
+
     /** Syncs [dev] after a gap was noticed, unless a sync went out moments ago (its answer will fill the gap). */
     private fun catchUp(dev: String) {
         if (System.currentTimeMillis() - (lastSync[dev] ?: 0L) < GAP_SYNC_MS) return
@@ -199,7 +272,14 @@ object Chat {
         val cid = m.optString("cid").takeIf { it.isNotEmpty() } ?: return
         val seq = m.optLong("seq").takeIf { it > 0 } ?: return
         var known = false
-        val updated = change(dev) { t -> t.delivered(cid, seq, m.optLong("at")).also { known = it.second }.first }
+        val n = m.optInt("n")
+        val updated = change(dev) { t ->
+            val (stored, held) = t.delivered(cid, seq, m.optLong("at"))
+            known = held
+            // The sender's colour number, from a phone that gives them (older phones don't).
+            val sender = stored.messages.firstOrNull { it.cid == cid }?.from
+            if (sender != null && n > 0) stored.withPeople(mapOf(sender to ChatPerson(n = n))) else stored
+        }
         // Another parent's message that never reached this phone, or seqs missed below it: catch up.
         if (!known || seq > updated.synced) catchUp(dev)
     }
@@ -219,9 +299,14 @@ object Chat {
         // Another parent's page counts as history too while this app has never caught up.
         val baseline = own?.baseline ?: !thread(dev).caughtUp
         val news = if (baseline) emptyList() else thread(dev).newFromOthers(page)
-        val t = change(dev) { it.withLog(page, own?.after ?: 0, m.optLong("read"), ownRequest = own != null, baseline = baseline) }
+        val people = parsePeople(m.optJSONObject("people"))
+        val t = change(dev) {
+            it.withLog(page, own?.after ?: 0, m.optLong("read"), ownRequest = own != null, baseline = baseline, people = people)
+        }
         notifyNew(dev, news)
         if (own == null) return
+        // Older phones send no `people`: they don't keep parents' marks, so there is nothing to compare against.
+        if (m.has("people")) checkOwnMark(dev)
 
         val last = page.maxOfOrNull { it.seq }
         if (m.optBoolean("more") && last != null) {
@@ -233,6 +318,15 @@ object Chat {
         change(dev) { it.resent(resend.map { r -> r.cid }, System.currentTimeMillis()) }
         // In order, one after another: the phone numbers messages as they arrive.
         Hub.sendInOrder(dev, resend.sortedBy { it.at }.map(::envelope))
+    }
+
+    /** The parents from a `chatlog`'s `people` {name: {`n`, `read`}}; empty from phones too old to send it. */
+    private fun parsePeople(o: JSONObject?): Map<String, ChatPerson> {
+        if (o == null) return emptyMap()
+        return o.keys().asSequence().mapNotNull { name ->
+            val p = o.optJSONObject(name) ?: return@mapNotNull null
+            name to ChatPerson(n = p.optInt("n").coerceAtLeast(0), read = p.optLong("read").coerceAtLeast(0))
+        }.toMap()
     }
 
     /**
@@ -346,7 +440,12 @@ object Chat {
                         .put("mine", m.mine).put("shown", m.shown).put("sentAt", m.sentAt),
                 )
             }
-            o.put(dev, JSONObject().put("read", t.read).put("synced", t.synced).put("caughtUp", t.caughtUp).put("msgs", a))
+            val people = JSONObject()
+            t.people.forEach { (name, p) -> people.put(name, JSONObject().put("n", p.n).put("read", p.read)) }
+            o.put(
+                dev,
+                JSONObject().put("read", t.read).put("synced", t.synced).put("caughtUp", t.caughtUp).put("people", people).put("msgs", a),
+            )
         }
         return o.toString()
     }
@@ -371,7 +470,13 @@ object Chat {
                 )
             }
             val synced = t.optLong("synced")
-            ChatThread(ChatThread.ordered(msgs), t.optLong("read"), synced, t.optBoolean("caughtUp", synced > 0))
+            ChatThread(
+                ChatThread.ordered(msgs),
+                t.optLong("read"),
+                synced,
+                t.optBoolean("caughtUp", synced > 0),
+                parsePeople(t.optJSONObject("people")),
+            )
         }
     }
 }

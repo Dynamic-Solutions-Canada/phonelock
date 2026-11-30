@@ -26,12 +26,19 @@ data class ChatMessage(
     val sentAt: Long = 0,
 )
 
-/** What a parent's own message shows under it. */
-enum class ChatStatus { SENDING, DELIVERED, SEEN }
+/** What a parent's own message shows under it; who has seen it is shown by the seen dots instead. */
+enum class ChatStatus { SENDING, DELIVERED }
+
+/**
+ * A parent in the chat, by the name they sign with, as the phone records them: [n] is their colour number (from 1,
+ * given by the phone the first time it heard from them and never reused; 0 while this app hasn't learnt it), and
+ * [read] the highest seq they have seen.
+ */
+data class ChatPerson(val n: Int = 0, val read: Long = 0)
 
 /**
  * One phone's thread: [messages] in display order (see [ChatThread.ordered]), [read] the highest seq the child has
- * seen (the phone's `chatread`), and [synced] the seq up to which this app holds the phone's whole history, which
+ * seen (the phone's `chatread`), [people] the parents by name with their colour numbers and read marks, and [synced] the seq up to which this app holds the phone's whole history, which
  * is what `chatsync` asks after. [synced] only moves over seqs with no gap below them, so a live message that
  * arrives after some were missed doesn't make the next sync skip the missing ones.
  */
@@ -41,6 +48,7 @@ data class ChatThread(
     val synced: Long = 0,
     /** Whether one of this app's own syncs has completed: until then, what the phone sends is old history, not news. */
     val caughtUp: Boolean = false,
+    val people: Map<String, ChatPerson> = emptyMap(),
 ) {
     /** Messages from the child or other parents this app hasn't shown yet. */
     val unread: Int get() = messages.count { !it.mine && !it.shown }
@@ -48,11 +56,51 @@ data class ChatThread(
     /** Whether this thread already holds a message with [cid]. */
     fun has(cid: String): Boolean = messages.any { it.cid == cid }
 
-    /** What [m] (one of this parent's own) shows: sending until the phone stores it, then delivered, then seen. */
-    fun status(m: ChatMessage): ChatStatus = when {
-        m.seq <= 0 -> ChatStatus.SENDING
-        m.seq <= read -> ChatStatus.SEEN
-        else -> ChatStatus.DELIVERED
+    /** What [m] (one of this parent's own) shows: sending until the phone stores it, then delivered. */
+    fun status(m: ChatMessage): ChatStatus = if (m.seq <= 0) ChatStatus.SENDING else ChatStatus.DELIVERED
+
+    /** [from]'s colour number: 0 for the child (who has a fixed colour) and for a parent not numbered yet. */
+    fun colourOf(from: String): Int = people[from]?.n ?: 0
+
+    /**
+     * How far [from] ("phone" for the child, or a parent's name) has seen the thread: their read mark, or their own
+     * newest message when that is later, since they saw what they wrote.
+     */
+    fun readUpTo(from: String): Long {
+        val mark = if (from == PHONE) read else people[from]?.read ?: 0
+        val own = messages.lastOrNull { it.from == from && it.seq > 0 }?.seq ?: 0
+        return maxOf(mark, own)
+    }
+
+    /**
+     * Where each seen dot goes: by message seq, who has seen the thread up to that message (the newest held at or
+     * below their mark), the child first, then parents by colour number. [ownName] (this parent) gets no dot.
+     * Messages the phone hasn't stored yet get none.
+     */
+    fun seenDots(ownName: String): Map<Long, List<String>> {
+        val parents = people.keys.filter { it != ownName && it != PHONE }.sortedBy { colourOf(it) }
+        val stored = messages.filter { it.seq > 0 }
+        val out = LinkedHashMap<Long, MutableList<String>>()
+        (listOf(PHONE) + parents).forEach { who ->
+            val mark = readUpTo(who)
+            val at = stored.lastOrNull { it.seq <= mark }?.seq ?: return@forEach
+            out.getOrPut(at) { mutableListOf() }.add(who)
+        }
+        return out
+    }
+
+    /**
+     * Another parent's mark, as their `chatread` said or the phone's record ([incoming], by name) has it: marks never
+     * move back, and a colour number from the phone replaces none.
+     */
+    fun withPeople(incoming: Map<String, ChatPerson>): ChatThread {
+        if (incoming.isEmpty()) return this
+        val merged = LinkedHashMap(people)
+        incoming.forEach { (name, p) ->
+            val old = merged[name] ?: ChatPerson()
+            merged[name] = ChatPerson(n = if (p.n > 0) p.n else old.n, read = maxOf(old.read, p.read))
+        }
+        return if (merged == people) this else copy(people = merged)
     }
 
     /** The messages in [incoming] that are new to this thread and not this parent's own: the ones worth a notification. */
@@ -78,11 +126,18 @@ data class ChatThread(
      * message, so only then may [synced] jump), and [baseline] true for a first sync from nothing, whose messages
      * are the existing history rather than news, so they don't count as unread. [read] is the child's seen mark.
      */
-    fun withLog(page: List<ChatMessage>, after: Long, read: Long, ownRequest: Boolean, baseline: Boolean): ChatThread {
+    fun withLog(
+        page: List<ChatMessage>,
+        after: Long,
+        read: Long,
+        ownRequest: Boolean,
+        baseline: Boolean,
+        people: Map<String, ChatPerson> = emptyMap(),
+    ): ChatThread {
         // Only messages new to this thread are history; one already held (and perhaps notified) keeps its mark.
         val incoming = if (baseline) page.map { if (has(it.cid)) it else it.copy(shown = true) } else page
         val covered = if (ownRequest && after <= synced) maxOf(synced, page.maxOfOrNull { it.seq } ?: after) else synced
-        return copy(synced = covered, caughtUp = caughtUp || ownRequest).merge(incoming).seenUpTo(read)
+        return copy(synced = covered, caughtUp = caughtUp || ownRequest).merge(incoming).seenUpTo(read).withPeople(people)
     }
 
     /** The child has seen the thread up to [seq]; the mark never moves back. */
@@ -113,6 +168,9 @@ data class ChatThread(
     fun olderDropped(cutoff: Long): ChatThread = copy(messages = messages.filter { it.at >= cutoff })
 
     companion object {
+        /** The child's phone, as a message's sender. */
+        const val PHONE = "phone"
+
         /** The most messages kept per phone, the same as the phone keeps. */
         const val MAX_MESSAGES = 2000
 

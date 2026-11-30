@@ -13,8 +13,9 @@
     <string name="chat_sending">Sending</string>
     <!-- Under this parent's own message: the child's phone has it -->
     <string name="chat_delivered">Delivered</string>
-    <!-- Under this parent's own message: the child has opened the chat since -->
-    <string name="chat_seen">Seen</string>
+    <!-- Read aloud for the coloured dots under a message: who has seen the chat up to there (the child and other
+         parents). %1$s is their names, separated by commas. -->
+    <string name="chat_seen_by">Seen by %1$s</string>
     <!-- Placeholder of the field where a parent writes a message -->
     <string name="chat_message_hint">Message</string>
     <string name="chat_send">Send</string>

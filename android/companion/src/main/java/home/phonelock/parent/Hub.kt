@@ -608,8 +608,20 @@ object Hub {
         thread { messages.forEach { post(d, it) } }
     }
 
-    /** Seals [o] with [d]'s key and posts it to the phone's topic, blocking; failures go to its activity. */
-    private fun post(d: Device, o: JSONObject) {
+    /**
+     * Sends [o] to [dev] now, blocking, without writing a failure to the device's activity: for background sends
+     * the parent didn't ask for (the chat's read mark), which the caller retries. True when the hub accepted it.
+     */
+    internal fun sendQuietly(dev: String, o: JSONObject): Boolean {
+        val d = _devices.value.firstOrNull { it.id == dev } ?: return false
+        return post(d, o, quiet = true)
+    }
+
+    /**
+     * Seals [o] with [d]'s key and posts it to the phone's topic, blocking; true when the hub accepted it.
+     * Failures go to the device's activity unless [quiet].
+     */
+    private fun post(d: Device, o: JSONObject, quiet: Boolean = false): Boolean {
         val dev = d.id
         run {
             try {
@@ -634,11 +646,13 @@ object Hub {
                 }
                 val code = h.responseCode
                 h.disconnect()
-                if (code !in 200..299) addEvent(dev, Strings.get(R.string.alerts_send_failed_http, code))
+                if (code in 200..299) return true
+                if (!quiet) addEvent(dev, Strings.get(R.string.alerts_send_failed_http, code))
             } catch (e: Exception) {
-                addEvent(dev, Strings.get(R.string.alerts_send_failed, e.message.toString()))
+                if (!quiet) addEvent(dev, Strings.get(R.string.alerts_send_failed, e.message.toString()))
             }
         }
+        return false
     }
 
     // ---------- incoming ----------

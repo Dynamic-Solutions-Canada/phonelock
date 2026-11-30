@@ -6,7 +6,9 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.Test;
 
 /** The family chat's thread on the child's phone: numbering, duplicates, retention, paging and send limits. */
@@ -164,5 +166,88 @@ public class ChatHistoryTest {
         assertEquals(ChatHistory.PACE_HEAVY_MS - 1_000, ChatHistory.paceWait(now - 1_000, ChatHistory.HEAVY_DAY, now));
         // A clock set back doesn't hold messages up.
         assertEquals(0, ChatHistory.paceWait(now + 60_000, 10, now));
+    }
+
+    @Test
+    public void eachParentKeepsTheColourNumberTheyWereFirstGiven() {
+        ChatHistory h = new ChatHistory();
+        assertEquals(1, h.person("Mom", NOW).n);
+        assertEquals(2, h.person("Dad", NOW).n);
+        assertEquals(1, h.person("Mom", NOW + MIN).n);
+
+        // Mom goes quiet for over 90 days and is forgotten; her number isn't given to the next parent.
+        h.person("Dad", NOW + ChatHistory.KEEP_MS);
+        h.prune(NOW + ChatHistory.KEEP_MS + 2 * MIN);
+        assertFalse(h.people.containsKey("Mom"));
+        assertEquals(3, h.person("Gran", NOW + ChatHistory.KEEP_MS + 2 * MIN).n);
+    }
+
+    @Test
+    public void pastTheLimitTheParentHeardFromLongestAgoIsForgotten() {
+        ChatHistory h = new ChatHistory();
+        for (int i = 0; i < ChatHistory.MAX_PEOPLE; i++) h.person("P" + i, NOW + i);
+        h.person("New", NOW - MIN);
+        assertEquals(ChatHistory.MAX_PEOPLE, h.people.size());
+        assertFalse(h.people.containsKey("P0"));
+        assertTrue(h.people.containsKey("New"));
+    }
+
+    @Test
+    public void aParentsMarkNeverMovesBackOrPastTheNewestMessage() {
+        ChatHistory h = new ChatHistory();
+        h.add("a", "phone", "hi", NOW, NOW, "e1");
+        h.add("b", "phone", "there", NOW, NOW, "e2");
+        assertTrue(h.readBy("Mom", 1, NOW));
+        assertFalse(h.readBy("Mom", 1, NOW));
+        assertTrue(h.readBy("Mom", 99, NOW));
+        assertEquals(2, h.people.get("Mom").read);
+        assertFalse(h.readBy("Mom", 1, NOW));
+        assertEquals(2, h.people.get("Mom").read);
+    }
+
+    @Test
+    public void whoeverWroteAMessageHasSeenIt() {
+        ChatHistory h = new ChatHistory();
+        h.add("a", "phone", "hi", NOW, NOW, "e1");
+        h.add("b", "Dad", "hello", NOW, NOW, null);
+        h.person("Dad", NOW);
+        h.add("c", "phone", "ok", NOW, NOW, "e2");
+        assertEquals(2, h.seenUpTo("Dad"));
+        assertEquals(3, h.seenUpTo(ChatHistory.PHONE));
+        assertEquals(0, h.seenUpTo("Mom"));
+    }
+
+    @Test
+    public void seenDotsGoUnderTheNewestMessageSeenInColourOrder() {
+        ChatHistory h = new ChatHistory();
+        h.add("a", "phone", "1", NOW, NOW, "e1");
+        h.add("b", "phone", "2", NOW, NOW, "e2");
+        h.add("c", "phone", "3", NOW, NOW, "e3");
+        h.person("Mom", NOW);
+        h.person("Dad", NOW);
+        // Message 2 was pruned: a mark on it shows under the newest message before it.
+        h.msgs.remove(1);
+        Map<String, Long> marks = new LinkedHashMap<>();
+        marks.put("Dad", 2L);
+        marks.put("Mom", 2L);
+        marks.put("Gran", 0L);
+        Map<Long, List<String>> dots = ChatHistory.seenDots(h.msgs, marks, h.people);
+        assertEquals(List.of("Mom", "Dad"), dots.get(1L));
+        assertNull(dots.get(3L));
+        assertEquals(1, dots.size());
+    }
+
+    @Test
+    public void aThreadFromBeforeColoursNumbersItsWritersInOrder() {
+        ChatHistory h = new ChatHistory();
+        h.add("a", "Dad", "1", NOW, NOW, null);
+        h.add("b", "phone", "2", NOW, NOW, "e1");
+        h.add("c", "Mom", "3", NOW, NOW + MIN, null);
+        h.add("d", "Dad", "4", NOW, NOW + 2 * MIN, null);
+        h.numberWriters();
+        assertEquals(1, h.people.get("Dad").n);
+        assertEquals(2, h.people.get("Mom").n);
+        assertEquals(NOW + 2 * MIN, h.people.get("Dad").active);
+        assertFalse(h.people.containsKey("phone"));
     }
 }

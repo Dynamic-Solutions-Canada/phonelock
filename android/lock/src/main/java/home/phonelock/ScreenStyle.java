@@ -22,6 +22,34 @@ final class ScreenStyle {
     /** Text on an {@link #ACCENT} button. */
     static final int ON_ACCENT = Color.rgb(12, 13, 18);
 
+    /**
+     * The family chat's colours for parents, on this dark background, picked by a parent's colour number (see
+     * {@link ChatHistory.Person#n}): number 1 is the first entry, and they repeat after the last. The parent app
+     * uses the same colours in the same order (ChatColours.kt), so a parent looks the same in both apps. The
+     * child is always {@link #ACCENT}, which none of these is.
+     */
+    private static final int[] PEOPLE = {
+        Color.rgb(255, 138, 128), // coral
+        Color.rgb(255, 213, 79), // amber
+        Color.rgb(129, 199, 132), // green
+        Color.rgb(206, 147, 216), // purple
+        Color.rgb(77, 208, 225), // teal
+        Color.rgb(244, 143, 177), // pink
+        Color.rgb(255, 171, 145), // orange
+        Color.rgb(197, 225, 165), // lime
+    };
+
+    /** A parent's chat colour by their colour number; {@link #MUTED} for 0 (a parent this phone doesn't know). */
+    static int person(int n) {
+        if (n <= 0) return MUTED;
+        return PEOPLE[(n - 1) % PEOPLE.length];
+    }
+
+    /** {@code color} with its opacity set to {@code alpha} (0 to 255), for a tinted background. */
+    static int tint(int color, int alpha) {
+        return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color));
+    }
+
     private ScreenStyle() {}
 
     /** The home screen's background, so a built-in screen feels like part of it. */

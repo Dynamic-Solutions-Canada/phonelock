@@ -19,6 +19,7 @@ import javax.crypto.spec.SecretKeySpec;
  * Family chat (docs/chat.md):
  *   java scripts/dev/ParentCli.java chat 'Dinner at six'   # a parent's chat message (new cid each time)
  *   java scripts/dev/ParentCli.java chatsync 0             # ask for the history after this seq
+ *   java scripts/dev/ParentCli.java chatread 12            # this parent has seen the chat up to this seq
  *   java scripts/dev/ParentCli.java chatlimit 5 30         # slow mode 5 min, timeout 30 min (0 0 = off)
  *   java scripts/dev/ParentCli.java chats 1h               # decrypt recent chat, chatin, chatread, chatlog
  * Reads .secrets/devices/$DEVICE/pairing.properties (server, topic, secret).
@@ -47,6 +48,8 @@ public class ParentCli {
         } else if (a[0].equals("chatsync")) {
             long after = Long.parseLong(a.length > 1 ? a[1] : "0");
             send(http, server, topic, key, "{\"t\":\"chatsync\",\"after\":" + after + "}");
+        } else if (a[0].equals("chatread")) {
+            send(http, server, topic, key, "{\"t\":\"chatread\",\"seq\":" + Long.parseLong(a[1]) + "}");
         } else if (a[0].equals("chatlimit")) {
             long minutes = a.length > 2 ? Long.parseLong(a[2]) : 0;
             long until = minutes > 0 ? System.currentTimeMillis() + minutes * 60_000L : 0;

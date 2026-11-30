@@ -1,7 +1,10 @@
 package home.phonelock;
 
 import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The family chat's thread and rules, in plain Java so they can be unit tested without a device: storing a
@@ -70,6 +73,149 @@ final class ChatHistory {
     /** The highest {@code seq} the child has seen. */
     long read;
 
+    /** At most this many parents are remembered; the one heard from longest ago goes first. */
+    static final int MAX_PEOPLE = 20;
+
+    /**
+     * A parent in the chat, known by the name they sign with (two parents with one name are one person here, and a
+     * renamed parent becomes a new one).
+     */
+    static final class Person {
+        /**
+         * Their colour number, from 1: given the first time this phone hears from them and never reused until the
+         * pairing changes, so every app shows each parent in the same colour, and two parents never share one
+         * while there are colours left.
+         */
+        final int n;
+        /** The highest {@code seq} they have seen (their {@code chatread}), 0 for none yet. */
+        long read;
+        /** When this phone last heard from them (a message or a mark), by its own clock: what expiry counts from. */
+        long active;
+
+        Person(int n, long read, long active) {
+            this.n = n;
+            this.read = read;
+            this.active = active;
+        }
+
+        Person copy() {
+            return new Person(n, read, active);
+        }
+    }
+
+    /** The parents, by name, in the order they were first heard from. */
+    final Map<String, Person> people = new LinkedHashMap<>();
+    /** The highest colour number ever given out, so numbers are never reused after pruning. */
+    int lastPerson;
+
+    /**
+     * The parent called {@code name}, added with the next colour number when new, and marked as heard from now.
+     * Past {@link #MAX_PEOPLE}, the one heard from longest ago is forgotten.
+     */
+    Person person(String name, long now) {
+        Person p = people.get(name);
+        if (p == null) {
+            p = new Person(++lastPerson, 0, now);
+            people.put(name, p);
+            dropQuietestPeople(name);
+        }
+        p.active = Math.max(p.active, now);
+        return p;
+    }
+
+    /** Forgets the parents heard from longest ago while there are more than {@link #MAX_PEOPLE}, never {@code keep}. */
+    private void dropQuietestPeople(String keep) {
+        while (people.size() > MAX_PEOPLE) {
+            String quietest = null;
+            long oldest = Long.MAX_VALUE;
+            for (Map.Entry<String, Person> e : people.entrySet()) {
+                if (e.getKey().equals(keep)) continue;
+                if (e.getValue().active < oldest) {
+                    oldest = e.getValue().active;
+                    quietest = e.getKey();
+                }
+            }
+            if (quietest == null) return;
+            people.remove(quietest);
+        }
+    }
+
+    /**
+     * Gives every parent who wrote a held message a colour number, in the order they first wrote, as heard from
+     * when they last wrote. For a thread stored before parents had colours.
+     */
+    void numberWriters() {
+        for (Msg m : msgs) {
+            if (!m.mine()) person(m.from, m.stored);
+        }
+    }
+
+    /**
+     * The parent {@code name} has seen the thread up to {@code seq} (capped at the newest message, since nobody
+     * has seen past it). The mark never moves back.
+     *
+     * @return whether the mark moved
+     */
+    boolean readBy(String name, long seq, long now) {
+        Person p = person(name, now);
+        long mark = Math.min(seq, lastSeq);
+        if (mark <= p.read) return false;
+        p.read = mark;
+        return true;
+    }
+
+    /**
+     * How far {@code from} (a parent's name, or {@link #PHONE} for the child) has seen the thread: their read mark,
+     * or their own newest message when that is later, since they saw what they wrote.
+     */
+    long seenUpTo(String from) {
+        long mark;
+        if (PHONE.equals(from)) {
+            mark = read;
+        } else {
+            Person p = people.get(from);
+            mark = p == null ? 0 : p.read;
+        }
+        for (int i = msgs.size() - 1; i >= 0; i--) {
+            Msg m = msgs.get(i);
+            if (m.from.equals(from)) return Math.max(mark, m.seq);
+        }
+        return mark;
+    }
+
+    /**
+     * Where each parent's "seen" dot goes in {@code thread} (oldest first): under the newest message they have seen,
+     * by {@code seq}, with the parents in colour-number order. A parent who has seen nothing that is still held
+     * gets no dot.
+     */
+    static Map<Long, List<String>> seenDots(List<Msg> thread, Map<String, Long> marks, Map<String, Person> people) {
+        List<String> names = new ArrayList<>(marks.keySet());
+        names.sort((a, b) -> Integer.compare(colourOf(people, a), colourOf(people, b)));
+        Map<Long, List<String>> out = new LinkedHashMap<>();
+        for (String name : names) {
+            long mark = marks.get(name);
+            Long at = null;
+            for (Msg m : thread) {
+                if (m.seq > mark) break;
+                at = m.seq;
+            }
+            if (at == null) continue;
+            List<String> here = out.get(at);
+            if (here == null) {
+                here = new ArrayList<>();
+                out.put(at, here);
+            }
+            here.add(name);
+        }
+        return out;
+    }
+
+    /** {@code name}'s colour number, 0 when this phone doesn't know them (shown in the neutral colour). */
+    static int colourOf(Map<String, Person> people, String name) {
+        Person p = people.get(name);
+        return p == null ? 0 : p.n;
+    }
+
     /** What {@link #add} did: the message as stored, and whether it is new (false for a repeated {@code cid}). */
     static final class Added {
         final Msg msg;
@@ -107,10 +253,15 @@ final class ChatHistory {
         return msgs.isEmpty() ? 0 : msgs.get(msgs.size() - 1).seq;
     }
 
-    /** Drops messages stored more than 90 days ago, then the oldest beyond 2,000. */
+    /** Drops messages stored more than 90 days ago, then the oldest beyond 2,000, and parents quiet for 90 days. */
     void prune(long now) {
         msgs.removeIf(m -> now - m.stored > KEEP_MS);
         while (msgs.size() > MAX_MESSAGES) msgs.remove(0);
+        // A parent not heard from in 90 days (perhaps renamed, or no longer paired) loses their dot; their colour
+        // number is not given to anyone else.
+        for (Iterator<Person> it = people.values().iterator(); it.hasNext(); ) {
+            if (now - it.next().active > KEEP_MS) it.remove();
+        }
     }
 
     /** Up to {@link #PAGE} messages after {@code after}, oldest first: one {@code chatlog} page. */

@@ -17,13 +17,16 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
  * The family chat on the child's phone: the stored thread (the record every parent app catches up from), the
- * chat messages of the protocol ({@code chat}, {@code chatsync}, {@code chatlimit} in; {@code chat},
+ * chat messages of the protocol ({@code chat}, {@code chatread}, {@code chatsync}, {@code chatlimit} in; {@code chat},
  * {@code chatin}, {@code chatread}, {@code chatlog} out), the child's sending with the parents' limits, and the
  * notification for each new parent message. The thread's rules are in {@link ChatHistory}; the screen is
  * {@link ChatActivity}. See docs/chat.md and docs/protocol.md.
@@ -48,6 +51,7 @@ final class ChatLog {
 
     // Preferences: the next number survives a lost or pruned file; the rest are the limits and send marks.
     private static final String KEY_SEQ = "chat_seq";
+    private static final String KEY_PERSON = "chat_person";
     private static final String KEY_EVERY = "chat_every";
     private static final String KEY_UNTIL = "chat_until";
     private static final String KEY_LAST_SENT = "chat_last_sent";
@@ -83,18 +87,27 @@ final class ChatLog {
             // Times in the chat are the hub's (ServerClock), never a sender's own clock, which may be wrong.
             long now = ServerClock.now(c);
             long at = serverTime > 0 ? serverTime : now;
+            String name = parentName(from);
             ChatHistory.Added added;
+            int colour;
             synchronized (ChatLog.class) {
                 ChatHistory h = history(c);
-                added = h.add(cid, from.isEmpty() ? "Parent" : from, text, at, now, null);
-                if (added.isNew) {
+                int known = h.lastPerson;
+                added = h.add(cid, name, text, at, now, null);
+                colour = h.person(name, now).n;
+                if (added.isNew || h.lastPerson != known) {
                     h.prune(now);
                     save(c, h);
                 }
             }
 
+            // With the sender's colour number, so a parent app that hasn't synced since this parent joined shows
+            // them in the right colour straight away.
             JSONObject in = Remote.msg("chatin");
-            in.put("cid", added.msg.cid).put("seq", added.msg.seq).put("at", added.msg.at);
+            in.put("cid", added.msg.cid)
+                    .put("seq", added.msg.seq)
+                    .put("at", added.msg.at)
+                    .put("n", colour);
             Remote.publish(c, in, null);
 
             if (added.isNew) {
@@ -107,8 +120,33 @@ final class ChatLog {
     }
 
     /**
-     * Deletes the whole chat: its messages, unsent ones included, its numbering, the parents' limits and the read
-     * mark. Called when the pairing changes (see {@link Pairing}).
+     * A parent's {@code chatread}: they have seen the thread up to {@code seq}. Kept as their mark, so parent apps
+     * catching up and the child's screen can show it; the other parents got the message themselves, so nothing is
+     * sent back. A mark never moves back, and moving it is silent (no notification).
+     */
+    static void onParentRead(Context c, JSONObject m, String from) {
+        long seq = m.optLong("seq", 0);
+        if (seq <= 0) return;
+        boolean moved;
+        synchronized (ChatLog.class) {
+            ChatHistory h = history(c);
+            int known = h.lastPerson;
+            moved = h.readBy(parentName(from), seq, ServerClock.now(c));
+            // A new name was given a colour number even if its mark didn't move: keep it, so the number isn't
+            // handed to someone else after a restart.
+            if (moved || h.lastPerson != known) save(c, h);
+        }
+        if (moved) changed(c);
+    }
+
+    /** A parent's name as the chat stores it: "Parent" when they left it blank, as parent apps sign then too. */
+    private static String parentName(String from) {
+        return from == null || from.isEmpty() ? "Parent" : from;
+    }
+
+    /**
+     * Deletes the whole chat: its messages, unsent ones included, its numbering, the parents' colours and read
+     * marks, the parents' limits and the child's read mark. Called when the pairing changes (see {@link Pairing}).
      */
     static synchronized void clear(Context c) {
         new File(c.getFilesDir(), FILE).delete();
@@ -116,6 +154,7 @@ final class ChatLog {
         Policy.prefs(c)
                 .edit()
                 .remove(KEY_SEQ)
+                .remove(KEY_PERSON)
                 .remove(KEY_EVERY)
                 .remove(KEY_UNTIL)
                 .remove(KEY_LAST_SENT)
@@ -139,11 +178,17 @@ final class ChatLog {
             List<ChatHistory.Msg> page;
             boolean more;
             long read;
+            JSONObject people = new JSONObject();
             synchronized (ChatLog.class) {
                 ChatHistory h = history(c);
                 page = h.page(after);
                 more = !page.isEmpty() && h.hasMoreAfter(page.get(page.size() - 1).seq);
                 read = h.read;
+                for (Map.Entry<String, ChatHistory.Person> e : h.people.entrySet()) {
+                    people.put(
+                            e.getKey(),
+                            new JSONObject().put("n", e.getValue().n).put("read", e.getValue().read));
+                }
             }
             JSONArray msgs = new JSONArray();
             for (ChatHistory.Msg x : page) {
@@ -155,7 +200,7 @@ final class ChatLog {
                         .put("at", x.at));
             }
             JSONObject o = Remote.msg("chatlog");
-            o.put("req", m.optString("id")).put("msgs", msgs).put("read", read);
+            o.put("req", m.optString("id")).put("msgs", msgs).put("read", read).put("people", people);
             if (more) o.put("more", true);
             // Usually too large for one ntfy message: Remote sends it as "big".
             Remote.publish(c, o, null);
@@ -224,6 +269,28 @@ final class ChatLog {
         synchronized (ChatLog.class) {
             return new ArrayList<>(history(c).msgs);
         }
+    }
+
+    /**
+     * The parents as the chat screen shows them: each one's colour number, and how far they have seen the thread
+     * (their mark, or their own newest message when later). Copies, safe to read without the lock.
+     */
+    static Readers readers(Context c) {
+        synchronized (ChatLog.class) {
+            ChatHistory h = history(c);
+            Readers r = new Readers();
+            for (Map.Entry<String, ChatHistory.Person> e : h.people.entrySet()) {
+                r.people.put(e.getKey(), e.getValue().copy());
+                r.marks.put(e.getKey(), h.seenUpTo(e.getKey()));
+            }
+            return r;
+        }
+    }
+
+    /** The parents for the chat screen: by name, their {@link ChatHistory.Person} and how far they have seen. */
+    static final class Readers {
+        final Map<String, ChatHistory.Person> people = new LinkedHashMap<>();
+        final Map<String, Long> marks = new LinkedHashMap<>();
     }
 
     /** Why the child can't send right now, and until when; null when the child can. */
@@ -508,12 +575,15 @@ final class ChatLog {
     private static ChatHistory load(Context c) {
         ChatHistory h = new ChatHistory();
         h.lastSeq = Policy.prefs(c).getLong(KEY_SEQ, 0);
+        h.lastPerson = Policy.prefs(c).getInt(KEY_PERSON, 0);
         File f = file(c);
         if (!f.isFile()) return h;
         try {
             JSONObject o = new JSONObject(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
             h.lastSeq = Math.max(h.lastSeq, o.optLong("seq", 0));
             h.read = o.optLong("read", 0);
+            h.lastPerson = Math.max(h.lastPerson, o.optInt("person", 0));
+            loadPeople(h, o.optJSONObject("people"));
             JSONArray a = o.optJSONArray("msgs");
             for (int i = 0; a != null && i < a.length(); i++) {
                 ChatHistory.Msg m = parse(a.optJSONObject(i));
@@ -521,11 +591,30 @@ final class ChatLog {
                 h.msgs.add(m);
                 h.lastSeq = Math.max(h.lastSeq, m.seq);
             }
+            // A file from before parents had colours: number them in the order they first wrote, so their
+            // messages keep a colour after the update instead of all turning grey.
+            if (!o.has("people")) h.numberWriters();
         } catch (Exception e) {
             Log.w(Policy.TAG, "chat load: " + e);
             if (!f.renameTo(new File(c.getFilesDir(), FILE + ".bad"))) Log.w(Policy.TAG, "chat load: rename failed");
         }
         return h;
+    }
+
+    /**
+     * The stored parents (absent from files written before colours and marks), skipping any entry that doesn't
+     * parse. Numbering continues from the highest colour number known.
+     */
+    private static void loadPeople(ChatHistory h, JSONObject people) {
+        if (people == null) return;
+        for (Iterator<String> it = people.keys(); it.hasNext(); ) {
+            String name = it.next();
+            JSONObject p = people.optJSONObject(name);
+            if (p == null || p.optInt("n", 0) <= 0) continue;
+            int n = p.optInt("n");
+            h.people.put(name, new ChatHistory.Person(n, Math.max(0, p.optLong("read", 0)), p.optLong("active", 0)));
+            h.lastPerson = Math.max(h.lastPerson, n);
+        }
     }
 
     /** One stored message, or null if it is missing what a message needs. */
@@ -550,7 +639,11 @@ final class ChatLog {
     /** Writes the thread through a temp file, so a crash mid-write can't lose it. Call with the lock held. */
     private static void save(Context c, ChatHistory h) {
         try {
-            Policy.prefs(c).edit().putLong(KEY_SEQ, h.lastSeq).commit();
+            Policy.prefs(c)
+                    .edit()
+                    .putLong(KEY_SEQ, h.lastSeq)
+                    .putInt(KEY_PERSON, h.lastPerson)
+                    .commit();
             JSONArray a = new JSONArray();
             for (ChatHistory.Msg m : h.msgs) {
                 JSONObject e = new JSONObject()
@@ -563,8 +656,19 @@ final class ChatLog {
                 if (m.envelopeId != null) e.put("id", m.envelopeId).put("sent", m.sent);
                 a.put(e);
             }
-            JSONObject o =
-                    new JSONObject().put("seq", h.lastSeq).put("read", h.read).put("msgs", a);
+            JSONObject people = new JSONObject();
+            for (Map.Entry<String, ChatHistory.Person> e : h.people.entrySet()) {
+                ChatHistory.Person p = e.getValue();
+                people.put(
+                        e.getKey(),
+                        new JSONObject().put("n", p.n).put("read", p.read).put("active", p.active));
+            }
+            JSONObject o = new JSONObject()
+                    .put("seq", h.lastSeq)
+                    .put("read", h.read)
+                    .put("person", h.lastPerson)
+                    .put("people", people)
+                    .put("msgs", a);
             File tmp = new File(c.getFilesDir(), FILE + ".tmp");
             Files.write(tmp.toPath(), o.toString().getBytes(StandardCharsets.UTF_8));
             if (!tmp.renameTo(file(c))) Log.w(Policy.TAG, "chat save: rename failed");

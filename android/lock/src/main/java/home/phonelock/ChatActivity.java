@@ -22,12 +22,15 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The child's family chat, opened from its icon on the home screen or a message's notification. It is
  * scheduled and allowed like an app (see {@link BuiltInApps}) and closes when it isn't allowed right now. Shows
- * the thread with who sent each message and when, and a text box with Send; when the parents' slow mode or
+ * the thread with who sent each message and when, each parent in their own colour, dots under the message each
+ * parent has seen up to, and a text box with Send; when the parents' slow mode or
  * timeout applies, Send is off and a line says until when. The thread and sending are {@link ChatLog}'s.
  */
 public class ChatActivity extends Activity {
@@ -189,10 +192,11 @@ public class ChatActivity extends Activity {
         return false;
     }
 
-    /** Shows the thread as stored now, marks it seen, and updates Send. */
+    /** Shows the thread as stored now, with the parents' colours and seen dots, marks it seen, and updates Send. */
     private void show() {
         List<ChatHistory.Msg> msgs = ChatLog.messages(this);
-        adapter.set(msgs);
+        ChatLog.Readers readers = ChatLog.readers(this);
+        adapter.set(msgs, readers.people, ChatHistory.seenDots(msgs, readers.marks, readers.people));
         boolean none = msgs.isEmpty();
         list.setVisibility(none ? View.GONE : View.VISIBLE);
         empty.setVisibility(none ? View.VISIBLE : View.GONE);
@@ -247,9 +251,17 @@ public class ChatActivity extends Activity {
     /** The thread's rows, built once per visible row and reused as the list scrolls. */
     private final class MessageAdapter extends BaseAdapter {
         private List<ChatHistory.Msg> msgs = new ArrayList<>();
+        private Map<String, ChatHistory.Person> people = Collections.emptyMap();
+        private Map<Long, List<String>> dots = Collections.emptyMap();
 
-        void set(List<ChatHistory.Msg> msgs) {
+        /**
+         * The thread, the parents (for their colours) and which parents' seen dots go under which message, by
+         * {@code seq}.
+         */
+        void set(List<ChatHistory.Msg> msgs, Map<String, ChatHistory.Person> people, Map<Long, List<String>> dots) {
             this.msgs = msgs;
+            this.people = people;
+            this.dots = dots;
             notifyDataSetChanged();
         }
 
@@ -276,17 +288,22 @@ public class ChatActivity extends Activity {
         @Override
         public View getView(int i, View convert, ViewGroup parent) {
             Row row = convert == null ? new Row() : (Row) convert.getTag();
-            row.bind(msgs.get(i));
+            ChatHistory.Msg m = msgs.get(i);
+            List<String> seenBy = dots.get(m.seq);
+            row.bind(m, people, seenBy == null ? Collections.emptyList() : seenBy);
             return row.view;
         }
     }
 
     /**
      * One message: a rounded bubble with the sender, the text and the time, on the right for the child's own
-     * messages and on the left for the parents'.
+     * messages and on the left for the parents' (tinted in the parent's colour), then a dot for each parent who
+     * has seen the thread up to here.
      */
     private final class Row {
         final LinearLayout view = new LinearLayout(ChatActivity.this);
+        final LinearLayout column = new LinearLayout(ChatActivity.this);
+        final LinearLayout seen = new LinearLayout(ChatActivity.this);
         final LinearLayout bubble = new LinearLayout(ChatActivity.this);
         final TextView sender = ScreenStyle.text(ChatActivity.this, "", 13, ScreenStyle.ACCENT);
         final TextView text = ScreenStyle.text(ChatActivity.this, "", 16, ScreenStyle.TEXT);
@@ -300,21 +317,75 @@ public class ChatActivity extends Activity {
             bubble.addView(sender);
             bubble.addView(text);
             bubble.addView(time);
-            view.addView(bubble, new LinearLayout.LayoutParams(-2, -2));
+            column.setOrientation(LinearLayout.VERTICAL);
+            column.addView(bubble, new LinearLayout.LayoutParams(-2, -2));
+            seen.setGravity(Gravity.END);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
+            sl.topMargin = dp(4);
+            column.addView(seen, sl);
+            view.addView(column, new LinearLayout.LayoutParams(-2, -2));
             view.setTag(this);
         }
 
-        void bind(ChatHistory.Msg m) {
+        /**
+         * Shows {@code m}. Rows are reused as the list scrolls, so everything a row shows is set here, including
+         * the colour and the dots, which differ from one message to the next.
+         *
+         * @param people the parents, for each one's colour number
+         * @param seenBy the parents whose seen dot goes under this message, in colour order
+         */
+        void bind(ChatHistory.Msg m, Map<String, ChatHistory.Person> people, List<String> seenBy) {
             boolean mine = m.mine();
             view.setGravity(mine ? Gravity.END : Gravity.START);
+            column.setGravity(mine ? Gravity.END : Gravity.START);
             // Leave room on the other side, so it's clear at a glance who wrote what.
             view.setPadding(mine ? dp(48) : 0, dp(4), mine ? 0 : dp(48), dp(4));
-            bubble.setBackground(
-                    ScreenStyle.rounded(ChatActivity.this, mine ? ScreenStyle.BUTTON : ScreenStyle.CARD, 18));
+            int colour = ScreenStyle.person(ChatHistory.colourOf(people, m.from));
+            int background = mine ? ScreenStyle.BUTTON : ScreenStyle.tint(colour, 46);
+            bubble.setBackground(ScreenStyle.rounded(ChatActivity.this, background, 18));
             sender.setText(ChatLog.sender(ChatActivity.this, m.from));
-            sender.setTextColor(mine ? ScreenStyle.MUTED : ScreenStyle.ACCENT);
+            sender.setTextColor(mine ? ScreenStyle.MUTED : colour);
             text.setText(m.text);
             time.setText(m.sent ? ChatLog.stamp(ChatActivity.this, m.at) : getString(R.string.chat_not_sent));
+            bindSeen(people, seenBy);
         }
+
+        /** One small circle per parent in {@code seenBy}, in their colour with their initial, read out as "Seen by …". */
+        private void bindSeen(Map<String, ChatHistory.Person> people, List<String> seenBy) {
+            seen.removeAllViews();
+            seen.setVisibility(seenBy.isEmpty() ? View.GONE : View.VISIBLE);
+            if (seenBy.isEmpty()) return;
+            List<String> names = new ArrayList<>();
+            int side = Math.round(android.util.TypedValue.applyDimension(
+                    android.util.TypedValue.COMPLEX_UNIT_SP, 18, getResources().getDisplayMetrics()));
+            for (String name : seenBy) {
+                String label = ChatLog.sender(ChatActivity.this, name);
+                names.add(label);
+                TextView dot = ScreenStyle.text(ChatActivity.this, initial(label), 10, ScreenStyle.ON_ACCENT);
+                dot.setGravity(Gravity.CENTER);
+                dot.setIncludeFontPadding(false);
+                dot.setMaxLines(1);
+                android.graphics.drawable.GradientDrawable circle = new android.graphics.drawable.GradientDrawable();
+                circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                circle.setColor(ScreenStyle.person(ChatHistory.colourOf(people, name)));
+                dot.setBackground(circle);
+                dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                // Square and sized in sp, so it stays a circle and grows with the font size.
+                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(side, side);
+                dl.leftMargin = dp(3);
+                seen.addView(dot, dl);
+            }
+            seen.setContentDescription(getString(R.string.chat_seen_by, String.join(", ", names)));
+        }
+    }
+
+    /** The first letter of {@code name} (a whole emoji or accented letter), upper-cased, for a seen dot. */
+    private static String initial(String name) {
+        String trimmed = name.strip();
+        if (trimmed.isEmpty()) return "";
+        // One character as people see it, which may be several code points (an emoji with a skin tone).
+        java.text.BreakIterator chars = java.text.BreakIterator.getCharacterInstance();
+        chars.setText(trimmed);
+        return trimmed.substring(0, chars.next()).toUpperCase(java.util.Locale.getDefault());
     }
 }
