@@ -20,7 +20,7 @@
     <!-- Bottom button: opens the list of apps she can ask a parent for -->
     <string name="home_ask_for_app">App anfragen</string>
     <!-- Screen reader label for the ⋮ button next to "Ask for an app" -->
-    <string name="home_quick_menu_description">Wi-Fi, Bluetooth und Ein/Aus</string>
+    <string name="home_quick_menu_description">WLAN, Bluetooth und Ein/Aus</string>
     <!-- Item in the ⋮ menu: turning the device off or restarting it -->
     <string name="home_power">Ein/Aus</string>
     <!-- Round red emergency button (about 4 characters fit; most languages keep "SOS") -->

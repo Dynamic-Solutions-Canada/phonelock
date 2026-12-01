@@ -133,7 +133,7 @@
     <string name="events_contact_removed">%1$s: removeu o contato %2$s</string>
     <!-- %1$s: contact's name -->
     <string name="events_contact_add_failed">Não foi possível adicionar o contato %1$s</string>
-    <string name="events_ringing">%1$s está tocando o dispositivo</string>
+    <string name="events_ringing">%1$s está fazendo o dispositivo tocar</string>
     <string name="events_ringing_stopped">%1$s parou o toque</string>
     <string name="events_screen_viewed">%1$s viu a tela</string>
     <!-- %2$s: app name -->

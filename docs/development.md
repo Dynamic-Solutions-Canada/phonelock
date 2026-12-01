@@ -96,7 +96,7 @@ The parent app's list lives in `android/companion/src/main/res/xml/locales_confi
 
 Release builds fail if a language is missing a string, has an extra one, or has mismatched placeholders, so new wording needs every translation before a release.
 
-Review status of every wording catalog (LOC-12). Update the row when a native speaker reviews one.
+Review status of every wording catalog (LOC-12). Update the row when a native speaker reviews one. An AI review pass (2026-12-01) corrected likely errors in every catalog; that is not a native-speaker review, so every row stays AI-drafted.
 
 | Catalog | Languages | Status |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ Review status of every wording catalog (LOC-12). Update the row when a native sp
 | Release notes (`release-notes/`) | en-US source; es-ES, fr-FR, de-DE, zh-CN, pt-BR, ja-JP | AI-drafted, not reviewed |
 | Play listing (`store-assets/play/listings.json`) | en-US source; es-ES, fr-FR, de-DE, zh-CN, pt-BR, ja-JP (en-CA and fr-CA copy en-US and fr-FR) | AI-drafted, not reviewed |
 
-Product terms are translated the same way everywhere, so the listing, the release notes and both apps agree: take a term's translation from the parent app's catalog (for example **parent mode** `device_parent_mode`, **normal hours**, **limited hours** and **bedtime** `apps_mode_*`, **Share with another parent** `device_share`, **Fix setup over Wi-Fi** `device_fix_setup`, and Android's own name for **Wireless debugging** in each language). The Play short description is also the About tagline (`about_tagline`), word for word. Names, app labels and what people type are never translated. Wording the child reads uses the informal "you" (French "tu", German "du").
+Product terms are translated the same way everywhere, so the listing, the release notes and both apps agree: take a term's translation from the parent app's catalog (for example **parent mode** `device_parent_mode`, **normal hours**, **limited hours** and **bedtime** `apps_mode_*`, **Share with another parent** `device_share`, **Fix setup over Wi-Fi** `device_fix_setup`, and Android's own name for **Wireless debugging** in each language). Android's own names win for its features, checked against the AOSP translation files rather than from memory: German says WLAN, not Wi-Fi; Chinese says 蓝牙 for Bluetooth, 二维码 for QR code and "Build 号" for Build number, as Android does; Spanish keeps Android's "Ajustes" for Settings. Google's Chinese name for the Play Store is Play 商店. The Play short description is also the About tagline (`about_tagline`), word for word. Names, app labels and what people type are never translated. Wording the child reads uses the informal "you" (French "tu", German "du").
 
 Deliberately English (LOC-13):
 

@@ -20,7 +20,7 @@
     <!-- Bottom button: opens the list of apps she can ask a parent for -->
     <string name="home_ask_for_app">申请应用</string>
     <!-- Screen reader label for the ⋮ button next to "Ask for an app" -->
-    <string name="home_quick_menu_description">Wi-Fi、Bluetooth 和电源</string>
+    <string name="home_quick_menu_description">Wi-Fi、蓝牙和电源</string>
     <!-- Item in the ⋮ menu: turning the device off or restarting it -->
     <string name="home_power">电源</string>
     <!-- Round red emergency button (about 4 characters fit; most languages keep "SOS") -->
@@ -59,7 +59,7 @@
     <!-- Audience: parent. Parent mode on the home screen and the PIN prompt. -->
     <!-- Buttons in the parent mode bar -->
     <string name="home_parent_settings">设置</string>
-    <string name="home_parent_play_store">Play Store</string>
+    <string name="home_parent_play_store">Play 商店</string>
     <string name="home_parent_lock_now">立即锁定</string>
     <!-- Text of the parent mode bar. %1$s is a time such as "4:15 PM" -->
     <string name="home_parent_mode_until">家长模式。将在 %1$s 或屏幕关闭时重新锁定。</string>

@@ -40,12 +40,12 @@
     <!-- An example name for the parent, used when they haven't typed theirs yet -->
     <string name="setup_example_parent_name">Papa</string>
     <!-- %1$s is the parent's name; "Camera" is an example app on the child's device -->
-    <string name="setup_your_name_hint_example">Affiché sur son appareil, par exemple \"%1$s a autorisé Appareil photo\"</string>
+    <string name="setup_your_name_hint_example">Affiché sur son appareil, par exemple « %1$s a autorisé Appareil photo »</string>
 
     <!-- Sharing a device with another parent. %1$s is the device's name. -->
     <string name="setup_share_title">Partager l’appareil de %1$s</string>
     <!-- %1$s is the button title the other parent taps (setup_add_existing_title) -->
-    <string name="setup_share_instructions">Sur le téléphone de l’autre parent, ouvrez PhoneLock, appuyez sur \"%1$s\" et scannez ce code.</string>
+    <string name="setup_share_instructions">Sur le téléphone de l’autre parent, ouvrez PhoneLock, appuyez sur « %1$s » et scannez ce code.</string>
     <string name="setup_share_warning">Toute personne disposant de ce code peut contrôler l’appareil. Ne le montrez qu’à l’autre parent.</string>
 
     <!-- Scanning a QR code -->
@@ -102,7 +102,7 @@
     <!-- The example address must stay as is -->
     <string name="setup_ip_and_port_hint">Affichés sous le code d’association, par exemple 192.168.1.20:37755</string>
     <string name="setup_debugging_port">Son port de débogage</string>
-    <string name="setup_debugging_port_hint">Seulement si la configuration ne le trouve pas : le port après \"Adresse IP et port\" sur l’écran Débogage sans fil</string>
+    <string name="setup_debugging_port_hint">Seulement si la configuration ne le trouve pas : le port après « Adresse IP et port » sur l’écran Débogage sans fil</string>
     <string name="setup_turn_off_debugging_option">Désactiver le débogage à la fin</string>
     <string name="setup_turn_off_debugging_detail">Recommandé, pour qu’il ne puisse pas servir à contourner PhoneLock. Le mode parent permet de le réactiver.</string>
 
@@ -180,7 +180,7 @@
     <!-- Wireless debugging errors, shown when setup stops -->
     <string name="setup_adb_install_failed">Échec de l’installation</string>
     <!-- %1$s is a technical service name, e.g. "shell" -->
-    <string name="setup_adb_service_refused">L’appareil a refusé \"%1$s\"</string>
+    <string name="setup_adb_service_refused">L’appareil a refusé « %1$s »</string>
     <string name="setup_adb_corrupt_message">Message adb corrompu</string>
     <string name="setup_adb_message_too_large">Message adb trop volumineux</string>
     <string name="setup_adb_stopped_answering">L’appareil ne répond plus</string>

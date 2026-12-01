@@ -12,7 +12,7 @@
          as if they were apps; these are their names. They open the screens where she can change Wi-Fi or
          Bluetooth settings. -->
     <string name="events_wifi_settings">Wi-Fi 设置</string>
-    <string name="events_bluetooth_settings">Bluetooth 设置</string>
+    <string name="events_bluetooth_settings">蓝牙设置</string>
 
     <!-- Audience: child (home screen) and parent. The current schedule mode's name. -->
     <string name="events_mode_label_normal">正常时段</string>

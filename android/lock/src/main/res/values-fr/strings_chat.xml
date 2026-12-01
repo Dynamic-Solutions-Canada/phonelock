@@ -7,7 +7,7 @@
          and in the parents' app list. -->
     <string name="chat_app_name">Discussion</string>
     <!-- Audience: child. Notification channel name for chat messages, shown in Android's notification settings. -->
-    <string name="chat_channel">Discussion en famille</string>
+    <string name="chat_channel">Discussion familiale</string>
     <!-- Audience: child. Shown as the sender of the child's own messages. -->
     <string name="chat_you">Toi</string>
     <!-- Audience: child. Placeholder in the empty text box. -->
@@ -33,7 +33,7 @@
     <!-- Audience: child. Notification when a parent turns on slow mode. %1$d: minutes between messages (1, 5 or
          15); %2$s: parent's name. -->
     <plurals name="chat_limit_slow_child">
-        <item quantity="one">Tu peux envoyer un message toutes les %1$d minute (%2$s)</item>
+        <item quantity="one">Tu peux envoyer un message par minute (%2$s)</item>
         <item quantity="many">Tu peux envoyer un message toutes les %1$d minutes (%2$s)</item>
         <item quantity="other">Tu peux envoyer un message toutes les %1$d minutes (%2$s)</item>
     </plurals>
@@ -41,21 +41,21 @@
     <string name="chat_limit_off_child">Tu peux de nouveau envoyer des messages sans limite (%1$s)</string>
     <!-- Audience: parent. Event: a parent paused the child's chat sending. %1$s: parent's name; %2$s: the time
          it ends. -->
-    <string name="chat_event_timeout">%1$s : messages de la discussion en pause jusqu’à %2$s</string>
+    <string name="chat_event_timeout">%1$s : messages de la discussion en pause jusqu’à %2$s</string>
     <!-- Audience: parent. Event: as above, with slow mode once the pause ends. %1$s: parent's name; %2$s: the
          time; %3$d: minutes between messages. -->
     <plurals name="chat_event_timeout_slow">
-        <item quantity="one">%1$s : messages de la discussion en pause jusqu’à %2$s, puis un toutes les %3$d minute</item>
-        <item quantity="many">%1$s : messages de la discussion en pause jusqu’à %2$s, puis un toutes les %3$d minutes</item>
-        <item quantity="other">%1$s : messages de la discussion en pause jusqu’à %2$s, puis un toutes les %3$d minutes</item>
+        <item quantity="one">%1$s : messages de la discussion en pause jusqu’à %2$s, puis un par minute</item>
+        <item quantity="many">%1$s : messages de la discussion en pause jusqu’à %2$s, puis un toutes les %3$d minutes</item>
+        <item quantity="other">%1$s : messages de la discussion en pause jusqu’à %2$s, puis un toutes les %3$d minutes</item>
     </plurals>
     <!-- Audience: parent. Event: a parent turned on slow mode. %1$s: parent's name; %2$d: minutes between
          messages. -->
     <plurals name="chat_event_slow">
-        <item quantity="one">%1$s : mode lent de la discussion, un message toutes les %2$d minute</item>
-        <item quantity="many">%1$s : mode lent de la discussion, un message toutes les %2$d minutes</item>
-        <item quantity="other">%1$s : mode lent de la discussion, un message toutes les %2$d minutes</item>
+        <item quantity="one">%1$s : mode lent de la discussion, un message par minute</item>
+        <item quantity="many">%1$s : mode lent de la discussion, un message toutes les %2$d minutes</item>
+        <item quantity="other">%1$s : mode lent de la discussion, un message toutes les %2$d minutes</item>
     </plurals>
     <!-- Audience: parent. Event: a parent ended slow mode and the timeout. %1$s: parent's name. -->
-    <string name="chat_event_off">%1$s : messages de la discussion sans limite</string>
+    <string name="chat_event_off">%1$s : messages de la discussion sans limite</string>
 </resources>

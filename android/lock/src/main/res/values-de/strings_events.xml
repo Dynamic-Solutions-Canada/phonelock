@@ -11,7 +11,7 @@
     <!-- Audience: child and parent. Wi-Fi and Bluetooth appear on the home screen and in the parents' app list
          as if they were apps; these are their names. They open the screens where she can change Wi-Fi or
          Bluetooth settings. -->
-    <string name="events_wifi_settings">Wi-Fi-Einstellungen</string>
+    <string name="events_wifi_settings">WLAN-Einstellungen</string>
     <string name="events_bluetooth_settings">Bluetooth-Einstellungen</string>
 
     <!-- Audience: child (home screen) and parent. The current schedule mode's name. -->
@@ -172,7 +172,7 @@
     <!-- Audience: parent. "Parent screen view" (which lets parents see the screen) was switched off. "Fix setup
          over Wi-Fi" is a button in the parents' app: use the same words as that button. -->
     <string name="events_screen_view_restored">Die Bildschirmansicht wurde auf dem Gerät ausgeschaltet (über die Datenschutzprüfung von Android) und wieder eingeschaltet</string>
-    <string name="events_screen_view_off">Die Bildschirmansicht wurde auf dem Gerät ausgeschaltet. Schalte sie mit „Einrichtung per Wi-Fi reparieren“ wieder ein</string>
+    <string name="events_screen_view_off">Die Bildschirmansicht wurde auf dem Gerät ausgeschaltet. Schalte sie mit „Einrichtung per WLAN reparieren“ wieder ein</string>
 
     <!-- Audience: parent. Why a screenshot a parent asked for couldn't be taken. "Settings > Accessibility"
          should match Android's own menu names in this language; "Parent screen view" is this app's
@@ -219,7 +219,7 @@
     <string name="events_airplane_on">Flugmodus eingeschaltet (keine Anrufe oder Standortupdates, bis er wieder aus ist)</string>
     <string name="events_airplane_off">Flugmodus ausgeschaltet</string>
     <string name="events_mobile_data_on">Mobile Daten eingeschaltet</string>
-    <string name="events_mobile_data_off">Mobile Daten ausgeschaltet (ab jetzt nur Wi-Fi)</string>
+    <string name="events_mobile_data_off">Mobile Daten ausgeschaltet (ab jetzt nur WLAN)</string>
     <!-- %1$s: app name -->
     <string name="events_installed">%1$s installiert</string>
     <string name="events_installed_parent_mode">%1$s im Elternmodus installiert</string>

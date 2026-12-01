@@ -51,7 +51,7 @@
     <string name="main_screen_off_as_of">Écran éteint, à %1$s</string>
     <!-- Whether the device is answering. %1$s: the rest of the status line -->
     <string name="main_status_connecting">Connexion… · %1$s</string>
-    <string name="main_push_not_reaching">Les demandes et alertes de cet appareil n’arrivent que lorsque PhoneLock est ouvert, car les notifications push ne l’atteignent pas encore. Si cela persiste, configurez à nouveau l’appareil depuis cette app.</string>
+    <string name="main_push_not_reaching">Les demandes et alertes de cet appareil n’arrivent que lorsque PhoneLock est ouvert, car les notifications push ne l’atteignent pas encore. Si cela persiste, configurez à nouveau l’appareil depuis cette application.</string>
     <string name="main_lost_devices">Ce téléphone ne peut plus lire la clé d’association de %1$s. Ajoutez-le de nouveau depuis un téléphone qui l’a encore, avec Partager avec un autre parent, ou configurez-le de nouveau.</string>
     <string name="main_lost_devices_forget">Oublier</string>
     <string name="main_status_no_reply">Pas encore de réponse</string>
@@ -202,5 +202,5 @@
     <string name="main_bluetooth_settings">Paramètres Bluetooth</string>
     <string name="main_controls_title">Wi-Fi et Bluetooth</string>
     <!-- "Ask for an app" is the name of a button on the main screen; keep it matching that button's translation -->
-    <string name="main_controls_hint">Quand votre enfant peut se connecter aux réseaux et associer des appareils, depuis le bouton ⋮ à côté de \"Demander une application\". Paramètres reste verrouillé dans tous les cas.</string>
+    <string name="main_controls_hint">Quand votre enfant peut se connecter lui-même aux réseaux et associer des appareils, depuis le bouton ⋮ à côté de « Demander une application ». Paramètres reste verrouillé dans tous les cas.</string>
 </resources>

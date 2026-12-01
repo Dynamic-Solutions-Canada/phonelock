@@ -92,7 +92,7 @@
     <string name="device_disclosure_readers">あなたと、デバイスを共有している他の保護者のみです。すべてのデータはデバイス上でエンドツーエンド暗号化されます。メッセージを中継するリレーサーバーと Google のプッシュサービスが扱うのは、暗号化されたデータのみです。データの販売や広告への利用は一切ありません。</string>
     <string name="device_disclosure_child_title">お子様に伝えられること</string>
     <string name="device_disclosure_child">お子様のホーム画面には、位置情報、バッテリー、通話、アプリの使用状況が保護者と共有されていることが表示されます。保護者が画面を表示するたびにお子様に通知が届き、ペアレンタル コントロールが有効であることを示す通知も表示されます。PhoneLock をお子様から隠すことはできません。</string>
-    <string name="device_disclosure_consent">続行すると、あなたが管理するデバイスを使うお子様の親または法定後見人であること（またはその許可を得ていること）、および PhoneLock をその目的にのみ使用することに同意したものとみなされます。</string>
+    <string name="device_disclosure_consent">続行すると、あなたが管理するデバイスを使うお子様の親または法定後見人であること（またはその許可を得ていること）、および PhoneLock をその目的にのみ使用することを確認したものとみなされます。</string>
     <!-- Opens the privacy policy, which is in English -->
     <string name="device_privacy_policy">プライバシー ポリシー（英語）</string>
     <string name="device_disclosure_agree">同意して続行</string>

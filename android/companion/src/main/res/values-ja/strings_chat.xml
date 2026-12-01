@@ -28,14 +28,14 @@
     <string name="chat_slow_mode_every">%1$s に 1 通</string>
     <!-- %1$s: the child's name or device name -->
     <string name="chat_slow_mode_title">%1$s がメッセージを送れる間隔</string>
-    <string name="chat_slow_mode_note">制限されるのはお子さんのメッセージだけです。保護者はいつでも送信でき、全員がいつでも読めます。</string>
+    <string name="chat_slow_mode_note">制限されるのはお子様のメッセージだけです。保護者はいつでも送信でき、全員がいつでも読めます。</string>
     <!-- Chip: the child can't send messages for a while -->
     <string name="chat_timeout">一時停止</string>
     <!-- Chip while a timeout runs. %1$s: a time, such as 6:00 p.m. -->
     <string name="chat_timeout_until">%1$s まで一時停止</string>
     <!-- %1$s: the child's name or device name -->
     <string name="chat_timeout_title">%1$s のメッセージを止める時間</string>
-    <string name="chat_timeout_note">お子さんはチャットとあなたのメッセージを引き続き読めます。</string>
+    <string name="chat_timeout_note">お子様はチャットとあなたのメッセージを引き続き読めます。</string>
     <string name="chat_timeout_end">今すぐ一時停止を終了</string>
     <!-- On the Chat row. %1$d: how many messages from the child or other parents haven't been shown here -->
     <plurals name="chat_unread">

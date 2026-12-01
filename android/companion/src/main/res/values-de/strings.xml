@@ -35,6 +35,6 @@
 
     <!-- Settings > Language -->
     <string name="language_title">Sprache</string>
-    <string name="language_match_device">Gerät folgen</string>
+    <string name="language_match_device">Gerätesprache verwenden</string>
     <string name="language_detail">Die Sprache dieser App auf diesem Smartphone</string>
 </resources>
