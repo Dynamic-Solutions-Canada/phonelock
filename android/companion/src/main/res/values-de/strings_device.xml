@@ -89,7 +89,7 @@
     <string name="device_disclosure_intro">PhoneLock ist eine Kindersicherungs-App. Damit verwaltest du das Smartphone oder Tablet deines Kindes und siehst Informationen davon.</string>
     <string name="device_disclosure_seen_title">Was du vom Gerät deines Kindes siehst</string>
     <!-- A bulleted list: keep one item per line -->
-    <string name="device_disclosure_seen">• Seinen Standort: auf Anfrage und als Verlauf alle 15 Minuten (alle 2 in Bewegung), 7 Tage gespeichert\n• Akkustand und wann es aus- oder eingeschaltet wird\n• Installierte Apps, Anfragen dafür und welche Apps wie lange genutzt werden\n• Wi-Fi-Netzwerke, mit denen es sich verbindet, und gekoppelte Bluetooth-Geräte\n• Anrufe (Anrufliste) und Kontakte\n• Dateien, Fotos und Videos im freigegebenen Speicher, wenn du sie öffnest\n• Seinen Bildschirm, wenn du auf „Bildschirm ansehen“ tippst\n• Nachrichten im Familienchat</string>
+    <string name="device_disclosure_seen">• Seinen Standort: auf Anfrage und als Verlauf alle 15 Minuten (alle 2 in Bewegung), 7 Tage gespeichert\n• Akkustand und wann es aus- oder eingeschaltet wird\n• Installierte Apps, Anfragen dafür und welche Apps wie lange genutzt werden\n• WLANs, mit denen es sich verbindet, und gekoppelte Bluetooth-Geräte\n• Anrufe (Anrufliste) und Kontakte\n• Dateien, Fotos und Videos im freigegebenen Speicher, wenn du sie öffnest\n• Seinen Bildschirm, wenn du auf „Bildschirm ansehen“ tippst\n• Nachrichten im Familienchat</string>
     <string name="device_disclosure_readers_title">Wer es lesen kann</string>
     <string name="device_disclosure_readers">Nur du und andere Eltern, mit denen du das Gerät teilst. Alles ist auf den Geräten Ende-zu-Ende-verschlüsselt; der Relay-Server, der Nachrichten weiterleitet, und der Push-Dienst von Google sehen nur verschlüsselte Daten. Nichts wird verkauft oder für Werbung genutzt.</string>
     <string name="device_disclosure_child_title">Dein Kind wird informiert</string>
@@ -143,7 +143,7 @@
     <string name="device_check_update_now">Jetzt nach Update suchen</string>
     <string name="device_check_update_now_detail">Wird installiert, wenn der Bildschirm das nächste Mal aus ist</string>
     <string name="device_diagnostics_detail">Prüfungen und letztes Protokoll vom Gerät</string>
-    <string name="device_fix_setup">Einrichtung per Wi-Fi reparieren</string>
+    <string name="device_fix_setup">Einrichtung per WLAN reparieren</string>
     <string name="device_fix_setup_detail">Repariert Berechtigungen über „Debugging über WLAN“</string>
     <string name="device_recovery">Wiederherstellung: Debugging einschalten …</string>
     <string name="device_recovery_detail">Für Reparaturen von einem Computer aus</string>
@@ -199,6 +199,6 @@
 
     <!-- Settings > Lock app: the language PhoneLock uses on the child's device -->
     <string name="device_language_title">Sprache auf dem Gerät</string>
-    <string name="device_language_match">Gerät folgen</string>
+    <string name="device_language_match">Sprache des Geräts verwenden</string>
     <string name="device_language_note">PhoneLock auf dem Gerät und die Aktivität, die es hierher meldet, verwenden diese Sprache. Andere Apps dort folgen der Sprache des Geräts.</string>
 </resources>

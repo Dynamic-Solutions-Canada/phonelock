@@ -148,7 +148,7 @@
     <string name="alerts_find_capturing">Capturando…</string>
     <string name="alerts_find_view_screen">Ver a tela</string>
     <!-- %1$s is the child's name -->
-    <string name="alerts_find_ring_title">Tocar o celular de %1$s?</string>
+    <string name="alerts_find_ring_title">Fazer o celular de %1$s tocar?</string>
     <string name="alerts_find_ring_detail">Ele toca no volume máximo por 2 minutos, mesmo no silencioso, até alguém tocar em Parar.</string>
     <string name="alerts_find_device_screen">Tela do dispositivo</string>
     <string name="alerts_find_keep_refreshing">Continuar atualizando (2 min)</string>

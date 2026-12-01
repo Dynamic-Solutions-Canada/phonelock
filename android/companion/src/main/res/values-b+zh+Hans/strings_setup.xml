@@ -21,7 +21,7 @@
     <string name="setup_add_a_device">添加设备</string>
     <string name="setup_get_code_title">获取配对码</string>
     <!-- ⋮ is the "more options" menu button -->
-    <string name="setup_get_code_detail">其他家长打开 PhoneLock，点按该设备上的 ⋮，然后点按“与其他家长共享”。屏幕上会显示一个 QR 码。</string>
+    <string name="setup_get_code_detail">其他家长打开 PhoneLock，点按该设备上的 ⋮，然后点按“与其他家长共享”。屏幕上会显示一个二维码。</string>
     <string name="setup_scan_it_title">扫描</string>
     <string name="setup_scan_it_detail">使用这部手机的相机扫描；如果对方发来了配对链接，也可以粘贴链接。</string>
     <string name="setup_name_it_title">命名</string>
@@ -29,7 +29,7 @@
     <string name="setup_need_other_parent">其他家长的手机就在身边，或对方发来的配对链接</string>
     <string name="setup_scan_code_title">扫描配对码</string>
     <string name="setup_scan_code_where">在其他家长的手机上：PhoneLock &gt; 设备上的 ⋮ &gt; 与其他家长共享。</string>
-    <string name="setup_scan_qr">扫描 QR 码</string>
+    <string name="setup_scan_qr">扫描二维码</string>
     <string name="setup_paste_link">或粘贴配对链接</string>
     <string name="setup_code_recognised">已识别配对码</string>
     <string name="setup_not_a_link">这不是 PhoneLock 配对链接</string>
@@ -51,9 +51,9 @@
     <!-- Scanning a QR code -->
     <string name="setup_camera_needed">需要相机权限才能扫描配对码。</string>
     <string name="setup_allow_camera">允许使用相机</string>
-    <string name="setup_point_at_code">将相机对准配对 QR 码</string>
+    <string name="setup_point_at_code">将相机对准配对二维码</string>
     <!-- Spoken description of the QR code image -->
-    <string name="setup_qr_code">QR 码</string>
+    <string name="setup_qr_code">二维码</string>
 
     <!-- Setting up over Wi-Fi. Names of Android's own settings screens and options on the child's device
          (Settings, About phone, Build number, System, Developer options, Wireless debugging, "Pair device with
@@ -80,7 +80,7 @@
     <string name="setup_connect_wifi_title">连接 Wi-Fi</string>
     <string name="setup_connect_wifi_detail">与这部手机相同的网络。</string>
     <string name="setup_remove_accounts_title">移除设备上的账号</string>
-    <string name="setup_remove_accounts_detail">设置 &gt; 密码和帐号：逐一移除（Google 及其他账号）。Android 只允许 PhoneLock 接管没有任何账号的设备。最后再重新添加。</string>
+    <string name="setup_remove_accounts_detail">设置 &gt; 密码和账号：逐一移除（Google 及其他账号）。Android 只允许 PhoneLock 接管没有任何账号的设备。最后再重新添加。</string>
     <string name="setup_developer_options_title">开启“开发者选项”</string>
     <string name="setup_developer_options_detail">设置 &gt; 关于手机：点按“Build 号”7 次，直到提示你已处于开发者模式。</string>
     <string name="setup_names_and_pin">名称和 PIN 码</string>
@@ -148,7 +148,7 @@
     <string name="setup_note_other_parent">由其他家长设置：仅检查其功能</string>
     <string name="setup_note_not_connected">PhoneLock 已安装但未连接：从这里继续</string>
     <string name="setup_not_set_up">此设备上尚未设置 PhoneLock。请改用“添加孩子的设备”。</string>
-    <string name="setup_remove_accounts_first">请先移除设备上的账号（设置 &gt; 密码和帐号），之后在家长模式下重新添加</string>
+    <string name="setup_remove_accounts_first">请先移除设备上的账号（设置 &gt; 密码和账号），之后在家长模式下重新添加</string>
     <string name="setup_remove_users_first">请先移除设备上的其他用户（设置 &gt; 系统 &gt; 多用户）</string>
     <string name="setup_other_owner">已有其他应用在管理此设备（设备所有者）</string>
     <string name="setup_already_done">已完成</string>

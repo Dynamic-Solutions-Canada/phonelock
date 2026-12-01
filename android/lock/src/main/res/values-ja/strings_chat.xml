@@ -15,7 +15,7 @@
     <!-- Audience: child. The button that sends the message. -->
     <string name="chat_send">送信</string>
     <!-- Audience: child. Shown instead of the thread before anyone has written. -->
-    <string name="chat_empty">まだメッセージはありません。ここから保護者にメッセージを送れます。</string>
+    <string name="chat_empty">まだメッセージはありません。ここからおうちの人にメッセージを送れます。</string>
     <!-- Audience: child. Under one of her messages that hasn't reached the parents yet (no connection); it is
          sent by itself later. -->
     <string name="chat_not_sent">まだ送信されていません</string>
@@ -26,7 +26,7 @@
     <string name="chat_wait_slow">%1$s になったらまた送れます</string>
     <!-- Audience: child. Under the thread while a parent's timeout stops her sending. %1$s is a time, with the
          weekday when it isn't today. -->
-    <string name="chat_wait_timeout">保護者がメッセージを %1$s まで一時停止しています</string>
+    <string name="chat_wait_timeout">おうちの人が、メッセージを %1$s までお休みにしています</string>
     <!-- Audience: child. Notification when a parent pauses her chat messages. %1$s: the time it ends; %2$s:
          parent's name. -->
     <string name="chat_limit_timeout_child">チャットのメッセージは %1$s までお休みです（%2$s）</string>

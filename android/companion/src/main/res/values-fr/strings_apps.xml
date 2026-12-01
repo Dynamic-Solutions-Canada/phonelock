@@ -39,7 +39,7 @@
 
     <!-- App time screen -->
     <string name="apps_app_time_title">Temps d’utilisation</string>
-    <string name="apps_app_time_hint">Pour définir une limite quotidienne sur une application, utilisez ⋮ à côté d’elle dans \"Applications et quand elles sont autorisées\" sur l’écran principal.</string>
+    <string name="apps_app_time_hint">Pour définir une limite quotidienne sur une application, utilisez ⋮ à côté d’elle dans « Applications et quand elles sont autorisées » sur l’écran principal.</string>
     <!-- %1$s is the reason the child's device gave, in English -->
     <string name="apps_usage_error">%1$s. Utilisez Réparer la configuration par Wi-Fi pour l’autoriser.</string>
 
@@ -47,7 +47,7 @@
     <string name="apps_limit_times_up">%1$s · Temps écoulé pour aujourd’hui</string>
     <string name="apps_times_up_note">Temps écoulé\naujourd’hui</string>
     <string name="apps_give_more_time">Donner plus de temps…</string>
-    <string name="apps_more_time_how_long">Combien de temps de plus pour %1$s ?</string>
+    <string name="apps_more_time_how_long">Combien de temps de plus pour %1$s ?</string>
     <string name="apps_limit_no_limit_today">%1$s · aucune limite aujourd’hui</string>
     <string name="apps_limit_not_allowed_today">%1$s · non autorisée aujourd’hui</string>
     <!-- %2$s is a length of time such as "35 min" -->
@@ -70,7 +70,7 @@
     <string name="apps_limit_each_day">Chaque jour</string>
     <string name="apps_limit_mon_fri">Du lundi au vendredi</string>
     <string name="apps_limit_sat_sun">Samedi et dimanche</string>
-    <string name="apps_limit_explainer">Quand le temps est écoulé, l’application se ferme jusqu’au lendemain. Le temps accordé avec \"Autoriser temporairement\" s’ajoute et n’est pas compté.</string>
+    <string name="apps_limit_explainer">Quand le temps est écoulé, l’application se ferme jusqu’au lendemain. Le temps accordé avec « Autoriser temporairement » s’ajoute et n’est pas compté.</string>
 
     <!-- App use report -->
     <string name="apps_app_use_title">Utilisation des applications</string>

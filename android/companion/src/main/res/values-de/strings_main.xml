@@ -192,9 +192,9 @@
     <string name="main_battery_alert_waiting">Warte, bis das Gerät seine Einstellung meldet.</string>
 
     <!-- Wi-Fi and Bluetooth -->
-    <string name="main_wifi_settings">Wi-Fi-Einstellungen</string>
+    <string name="main_wifi_settings">WLAN-Einstellungen</string>
     <string name="main_bluetooth_settings">Bluetooth-Einstellungen</string>
-    <string name="main_controls_title">Wi-Fi und Bluetooth</string>
+    <string name="main_controls_title">WLAN und Bluetooth</string>
     <!-- "Ask for an app" is the name of a button on the main screen; keep it matching that button's translation -->
     <string name="main_controls_hint">Wann dein Kind selbst Netzwerken beitreten und Geräte koppeln kann, über die ⋮-Schaltfläche neben „App anfragen“. Die Einstellungen bleiben so oder so gesperrt.</string>
 </resources>

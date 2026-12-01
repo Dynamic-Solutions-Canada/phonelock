@@ -41,7 +41,7 @@
     <string name="apps_app_time_title">App-Zeit</string>
     <string name="apps_app_time_hint">Für ein Tageslimit tippe auf dem Hauptbildschirm unter „Apps und wann sie erlaubt sind“ auf ⋮ neben der App.</string>
     <!-- %1$s is the reason the child's device gave, in English -->
-    <string name="apps_usage_error">%1$s. Erlaube es mit „Einrichtung per Wi-Fi reparieren“.</string>
+    <string name="apps_usage_error">%1$s. Erlaube es mit „Einrichtung per WLAN reparieren“.</string>
 
     <!-- Daily limits; %1$s is the allowance, such as "1 h a day" -->
     <string name="apps_limit_times_up">%1$s · Zeit für heute abgelaufen</string>

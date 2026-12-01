@@ -154,7 +154,7 @@
     <string name="device_share_detail">Permite que el teléfono de otro padre o madre gestione este dispositivo</string>
     <string name="device_release">Quitar PhoneLock de este dispositivo…</string>
     <string name="device_release_title">¿Quitar PhoneLock de %1$s?</string>
-    <string name="device_release_text">PhoneLock deja de controlar su dispositivo: se desbloquean todas las apps y ajustes, deja de enviarte información y pide desinstalar PhoneLock. Después desaparece de esta aplicación para todos los padres. Su dispositivo debe recibirlo en 5 minutos o seguirá bloqueado. Para volver a gestionarlo, configúralo de nuevo.</string>
+    <string name="device_release_text">PhoneLock deja de controlar su dispositivo: se desbloquean todas las aplicaciones y ajustes, deja de enviarte información y pide desinstalar PhoneLock. Después desaparece de esta aplicación para todos los padres. Su dispositivo debe recibirlo en 5 minutos o seguirá bloqueado. Para volver a gestionarlo, configúralo de nuevo.</string>
     <string name="device_release_confirm">Quitar PhoneLock</string>
     <string name="device_remove">Quitar este dispositivo…</string>
     <!-- %1$s: the child's device name -->
@@ -178,7 +178,7 @@
     <!-- Button on the message above -->
     <string name="device_app_update">Actualizar</string>
     <!-- Name of the notification channel for this app's own updates, shown in Android's notification settings (GitHub build only). -->
-    <string name="device_app_update_channel">Actualizaciones de la app</string>
+    <string name="device_app_update_channel">Actualizaciones de la aplicación</string>
     <!-- Title of the notification that a newer version of this app is out; its text is device_app_available (GitHub build only). -->
     <string name="device_app_update_title">Actualización de PhoneLock disponible</string>
     <!-- Button on the main screen's card for a new version of this app: hides the card for three days. -->

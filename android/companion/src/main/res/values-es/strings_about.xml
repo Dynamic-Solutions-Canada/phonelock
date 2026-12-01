@@ -10,9 +10,9 @@
 
     <string name="about_links">Vínculos</string>
     <string name="about_source_code">Código fuente</string>
-    <string name="about_privacy_policy">Directiva de privacidad</string>
+    <string name="about_privacy_policy">Política de privacidad</string>
     <string name="about_support">Soporte técnico</string>
     <string name="about_license">Licencia</string>
     <string name="about_third_party_notices">Avisos de terceros</string>
-    <string name="about_notices_detail">Las bibliotecas que incluye esta app y sus licencias</string>
+    <string name="about_notices_detail">Las bibliotecas que incluye esta aplicación y sus licencias</string>
 </resources>

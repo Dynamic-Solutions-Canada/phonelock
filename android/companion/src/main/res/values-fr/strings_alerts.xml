@@ -97,7 +97,7 @@
     <!-- Notification button: keep it short. -->
     <string name="alerts_emergency_pause_hour">Pause 1 h</string>
     <!-- %1$s is the child's name -->
-    <string name="alerts_emergency_pause_title">Mettre en pause l’alarme de %1$s ?</string>
+    <string name="alerts_emergency_pause_title">Mettre en pause l’alarme de %1$s ?</string>
     <string name="alerts_emergency_pause_note">Sur ce téléphone uniquement. Ses alertes arrivent toujours avec un son de notification, sa position et ses messages, mais ne sonnent pas comme une alarme.</string>
     <!-- %1$s is the child's name, %2$s a time of day -->
     <string name="alerts_emergency_paused_hint">L’alarme d’urgence de %1$s est en pause sur ce téléphone jusqu’à %2$s. Les alertes arrivent toujours en notification.</string>

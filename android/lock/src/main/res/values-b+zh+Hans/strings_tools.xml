@@ -41,9 +41,9 @@
 
     <!-- Audience: child. The Bluetooth screen, opened from its icon on the child's home screen. -->
     <!-- Title of the on/off card at the top of the Bluetooth screen -->
-    <string name="tools_bluetooth">Bluetooth</string>
-    <string name="tools_bluetooth_switch_on_failed">无法开启 Bluetooth</string>
-    <string name="tools_bluetooth_switch_off_failed">无法关闭 Bluetooth</string>
+    <string name="tools_bluetooth">蓝牙</string>
+    <string name="tools_bluetooth_switch_on_failed">无法开启蓝牙</string>
+    <string name="tools_bluetooth_switch_off_failed">无法关闭蓝牙</string>
     <!-- Heading above the list of paired Bluetooth devices -->
     <string name="tools_bluetooth_your_devices">你的设备</string>
     <!-- Shown under "Your devices" when nothing is paired -->
@@ -73,7 +73,7 @@
     <!-- %1$s is the Wi-Fi network's name -->
     <string name="tools_wifi_forgot_event">删除了 Wi-Fi 网络 %1$s</string>
     <!-- %1$s is the Bluetooth device's name -->
-    <string name="tools_bluetooth_paired_event">配对了新的 Bluetooth 设备：%1$s</string>
+    <string name="tools_bluetooth_paired_event">配对了新的蓝牙设备：%1$s</string>
 
     <!-- Audience: child and parent. A parent changed files on the device: shown to the child as a notice and to the
          parents in their activity list. %1$s is the parent's name; %2$s is a file or folder path. -->

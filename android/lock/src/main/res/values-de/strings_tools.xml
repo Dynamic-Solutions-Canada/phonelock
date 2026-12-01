@@ -7,13 +7,13 @@
 
     <!-- Audience: child. The Wi-Fi screen, opened from its icon on the child's home screen. -->
     <!-- Title of the on/off card at the top of the Wi-Fi screen -->
-    <string name="tools_wifi">Wi-Fi</string>
+    <string name="tools_wifi">WLAN</string>
     <!-- State under the card title: the radio is on -->
     <string name="tools_on">An</string>
     <!-- State under the card title: the radio is off -->
     <string name="tools_off">Aus</string>
-    <string name="tools_wifi_switch_on_failed">Wi-Fi ließ sich nicht einschalten</string>
-    <string name="tools_wifi_switch_off_failed">Wi-Fi ließ sich nicht ausschalten</string>
+    <string name="tools_wifi_switch_on_failed">WLAN ließ sich nicht einschalten</string>
+    <string name="tools_wifi_switch_off_failed">WLAN ließ sich nicht ausschalten</string>
     <!-- Heading above the list of nearby Wi-Fi networks -->
     <string name="tools_wifi_networks">Netzwerke</string>
     <string name="tools_wifi_looking">Suche nach Netzwerken …</string>
@@ -67,11 +67,11 @@
     <string name="tools_bluetooth_pair_failed">Koppeln mit %1$s hat nicht geklappt. Für Geräte, die einen Code zeigen, brauchst du deine Eltern.</string>
 
     <!-- Audience: parent. News sent to the parent app when the child changes Wi-Fi or Bluetooth. -->
-    <string name="tools_wifi_switched_off_event">Wi-Fi wurde auf dem Smartphone ausgeschaltet</string>
+    <string name="tools_wifi_switched_off_event">WLAN wurde auf dem Smartphone ausgeschaltet</string>
     <!-- %1$s is the Wi-Fi network's name -->
-    <string name="tools_wifi_joined_event">Mit neuem Wi-Fi-Netzwerk verbunden: %1$s</string>
+    <string name="tools_wifi_joined_event">Mit neuem WLAN verbunden: %1$s</string>
     <!-- %1$s is the Wi-Fi network's name -->
-    <string name="tools_wifi_forgot_event">Wi-Fi-Netzwerk %1$s entfernt</string>
+    <string name="tools_wifi_forgot_event">WLAN %1$s entfernt</string>
     <!-- %1$s is the Bluetooth device's name -->
     <string name="tools_bluetooth_paired_event">Neues Bluetooth-Gerät gekoppelt: %1$s</string>
 
@@ -110,7 +110,7 @@
 
     <!-- Audience: parent. Events about turning on debugging so the phone can be repaired from a computer. -->
     <!-- "Fix setup over Wi-Fi" is a button in the parent app: use the same wording as that button. -->
-    <string name="tools_debug_needs_fix_setup">Debugging konnte nicht eingeschaltet werden: Das Gerät braucht zuerst „Einrichtung per Wi-Fi reparieren“</string>
+    <string name="tools_debug_needs_fix_setup">Debugging konnte nicht eingeschaltet werden: Das Gerät braucht zuerst „Einrichtung per WLAN reparieren“</string>
     <!-- %1$s is Android's reason, usually in English -->
     <string name="tools_debug_failed">Debugging konnte nicht eingeschaltet werden: %1$s</string>
     <!-- %1$s is the parent's name; %2$s is a time of day; %3$s is an IP address and %4$s a port number. "Wireless debugging" is an Android setting: use Android's own name for it in this language. -->

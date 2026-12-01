@@ -12,7 +12,7 @@
     <!-- Add a child's device: choosing how -->
     <string name="setup_add_child_device">Gerät eines Kindes hinzufügen</string>
     <string name="setup_already_installed_question">Ist PhoneLock schon auf dem Smartphone oder Tablet deines Kindes?</string>
-    <string name="setup_new_device_body">Installiere PhoneLock von diesem Smartphone aus per Wi-Fi auf dem Gerät. Dauert etwa 10 Minuten, und nichts darauf wird gelöscht.</string>
+    <string name="setup_new_device_body">Installiere PhoneLock von diesem Smartphone aus per WLAN auf dem Gerät. Dauert etwa 10 Minuten, und nichts darauf wird gelöscht.</string>
     <string name="setup_new_device_when">Für ein Gerät, auf dem PhoneLock noch nicht ist.</string>
     <string name="setup_add_existing_body">Scanne den Kopplungscode aus der App des anderen Elternteils, dann verwaltet ihr es beide.</string>
     <string name="setup_add_existing_when">Für ein Gerät, auf dem PhoneLock schon ist.</string>
@@ -62,11 +62,11 @@
     <string name="setup_what_this_does">Was das macht</string>
     <!-- %1$s is the child's device name -->
     <string name="setup_fix_explanation">„Einrichtung reparieren“ schaltet die PhoneLock-Funktionen auf %1$s wieder ein: Bildschirmansicht, Anrufbeschränkungen und Anrufliste, Dateien, Klingeln trotz „Bitte nicht stören“ und Betrieb im Ruhezustand. Kopplung, Zeitplan und Apps bleiben unverändert.</string>
-    <string name="setup_need_same_wifi_fix">Das Gerät deines Kindes im selben Wi-Fi wie dieses Smartphone</string>
+    <string name="setup_need_same_wifi_fix">Das Gerät deines Kindes im selben WLAN wie dieses Smartphone</string>
     <string name="setup_need_parent_mode">Elternmodus darauf entsperrt (Uhr 4 Sekunden lang gedrückt halten, PIN eingeben), um an die Einstellungen zu kommen</string>
     <string name="setup_need_developer_options">Entwickleroptionen dort eingeschaltet: Einstellungen &gt; Über das Telefon, 7-mal auf „Build-Nummer“ tippen</string>
     <string name="setup_outline_prepare_title">Gerät vorbereiten</string>
-    <string name="setup_outline_prepare_detail">Gleiches Wi-Fi, Konten vorübergehend entfernt, Entwickleroptionen an. Etwa 5 Minuten.</string>
+    <string name="setup_outline_prepare_detail">Gleiches WLAN, Konten vorübergehend entfernt, Entwickleroptionen an. Etwa 5 Minuten.</string>
     <string name="setup_outline_names_title">Namen und PIN wählen</string>
     <string name="setup_outline_names_detail">Mit der PIN wird der Elternmodus auf dem Gerät entsperrt.</string>
     <string name="setup_outline_pair_title">Mit diesem Smartphone koppeln</string>
@@ -74,10 +74,10 @@
     <string name="setup_outline_install_title">PhoneLock richtet es ein</string>
     <string name="setup_outline_install_detail">Installiert, verbindet es mit dieser App und schaltet seine Funktionen ein. Etwa 2 Minuten.</string>
     <string name="setup_need_device">Das Smartphone oder Tablet deines Kindes mit Android 13 oder neuer, geladen und in deiner Hand</string>
-    <string name="setup_need_same_wifi">Beide Geräte im selben Wi-Fi-Netzwerk</string>
+    <string name="setup_need_same_wifi">Beide Geräte im selben WLAN</string>
     <string name="setup_need_sign_out">Bereitschaft, seine Konten bis zum Ende der Einrichtung zu entfernen (du fügst sie im Elternmodus wieder hinzu)</string>
     <string name="setup_nothing_erased">Auf dem Gerät deines Kindes wird nichts gelöscht.</string>
-    <string name="setup_connect_wifi_title">Mit Wi-Fi verbinden</string>
+    <string name="setup_connect_wifi_title">Mit WLAN verbinden</string>
     <string name="setup_connect_wifi_detail">Dasselbe Netzwerk wie dieses Smartphone.</string>
     <string name="setup_remove_accounts_title">Konten entfernen</string>
     <string name="setup_remove_accounts_detail">Einstellungen &gt; Passwörter &amp; Konten: jedes Konto entfernen (Google und andere). Android lässt PhoneLock nur ein Gerät ohne Konten übernehmen. Am Ende fügst du sie wieder hinzu.</string>

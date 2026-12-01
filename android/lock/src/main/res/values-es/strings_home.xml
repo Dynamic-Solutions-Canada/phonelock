@@ -22,7 +22,7 @@
     <!-- Screen reader label for the ⋮ button next to "Ask for an app" -->
     <string name="home_quick_menu_description">Wi-Fi, Bluetooth y apagado</string>
     <!-- Item in the ⋮ menu: turning the device off or restarting it -->
-    <string name="home_power">Apagar</string>
+    <string name="home_power">Apagar o reiniciar</string>
     <!-- Round red emergency button (about 4 characters fit; most languages keep "SOS") -->
     <string name="home_sos">SOS</string>
     <!-- Screen reader label for the SOS button -->
