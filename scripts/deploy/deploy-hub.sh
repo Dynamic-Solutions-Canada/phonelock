@@ -50,36 +50,16 @@ if [ "$old_yml" != "$(sha256sum server.yml | cut -c1-64)" ]; then
   docker compose -f compose.server.yml restart hub
 fi
 
-# The shared nginx reads sites from $SITES (read-only inside the container); install only when
-# changed. The previous files are kept in site-backups/ beside it (outside conf.d, CTR-8), and put
-# back if the new config doesn't pass nginx -t.
+# The shared nginx reads sites from $SITES (read-only inside the container). devkit's installer
+# (CTR-8) installs the site and its proxy include as one set when changed, keeps the previous
+# files in site-backups/ beside it, and puts them back if nginx -t fails.
 site=$(mktemp)
 sed "s/__DOMAIN__/$domain/" nginx.conf > "$site"
-if ! cmp -s "$site" "$SITES/phonelock.conf" || ! cmp -s nginx.proxy "$SITES/phonelock.proxy"; then
-  backups="$(dirname "$SITES")/site-backups"
-  stamp=$(date -u +%Y%m%dT%H%M%SZ)
-  mkdir -p "$backups"
-  for name in phonelock.conf phonelock.proxy; do
-    if [ -f "$SITES/$name" ]; then
-      cp -p "$SITES/$name" "$backups/$name.$stamp"
-    fi
-  done
-  install -m 644 nginx.proxy "$SITES/phonelock.proxy"
-  install -m 644 "$site" "$SITES/phonelock.conf"
-  if ! docker exec nginx nginx -t; then
-    echo "new nginx config failed its test; restoring the previous one"
-    for name in phonelock.conf phonelock.proxy; do
-      if [ -f "$backups/$name.$stamp" ]; then
-        cp -p "$backups/$name.$stamp" "$SITES/$name"
-      else
-        rm -f "$SITES/$name"
-      fi
-    done
-    exit 1
-  fi
-  docker exec nginx nginx -s reload
-fi
+install_status=0
+bash ../scripts/deploy/install-site-files.sh --dir "$SITES" --backups "$(dirname "$SITES")/site-backups" \
+  --file "$site" phonelock.conf --file nginx.proxy phonelock.proxy || install_status=$?
 rm -f "$site"
+[ "$install_status" -eq 0 ] || exit "$install_status"
 
 sleep 3
 docker exec phonelock-hub wget -q -O - http://localhost:80/v1/health
