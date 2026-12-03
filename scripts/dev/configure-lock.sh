@@ -26,5 +26,7 @@ $A $S shell pm grant home.phonelock android.permission.READ_CALL_LOG || true
 $A $S shell dumpsys deviceidle whitelist +home.phonelock
 # App use for the parents' timeline.
 $A $S shell appops set home.phonelock GET_USAGE_STATS allow
+# Music and video: see which app is playing, so listening counts toward its daily limit.
+$A $S shell cmd notification allow_listener home.phonelock/home.phonelock.MediaWatch
 # Files: "All files access" for parent file management.
 $A $S shell appops set home.phonelock MANAGE_EXTERNAL_STORAGE allow

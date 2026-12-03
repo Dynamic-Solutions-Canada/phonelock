@@ -132,6 +132,7 @@
     <string name="setup_grant_limit_calls">Limitar llamadas salientes</string>
     <string name="setup_grant_call_log">Registro de llamadas para los padres</string>
     <string name="setup_grant_app_use">Uso de aplicaciones para los padres</string>
+    <string name="setup_grant_media">Tiempo de música y vídeo para los límites de aplicaciones</string>
     <string name="setup_grant_files">Archivos para los padres</string>
     <string name="setup_grant_idle">Funcionar en reposo (exención del ahorro de batería)</string>
 

@@ -132,6 +132,7 @@
     <string name="setup_grant_limit_calls">Limitar ligações feitas</string>
     <string name="setup_grant_call_log">Registro de chamadas para os pais</string>
     <string name="setup_grant_app_use">Uso de apps para os pais</string>
+    <string name="setup_grant_media">Tempo de música e vídeo nos limites de apps</string>
     <string name="setup_grant_files">Arquivos para os pais</string>
     <string name="setup_grant_idle">Funcionar em repouso (exceção da economia de bateria)</string>
 

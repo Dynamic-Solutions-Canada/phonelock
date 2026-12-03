@@ -25,7 +25,7 @@ import org.json.JSONObject;
  *
  * <p><b>Limits.</b> A parent sets a limit on one app, or on a named group of apps that share one allowance
  * ("Games: 1 h"), with minutes for each day of the week. Time counts while an app is on screen
- * ({@link AppUsage#intervals}), except while a parent has allowed that app for a while (a grant is extra time
+ * ({@link AppUsage#intervals}) or playing music or video, screen on or off ({@link MediaPlayback}), except while a parent has allowed that app for a while (a grant is extra time
  * on top of the limit) and during parent mode. Five minutes before a limit runs out the child is warned;
  * when it runs out its apps leave the home screen like any other app that isn't allowed
  * ({@link Schedule#allowedNow} skips them), until midnight or until a parent allows them for a while.
@@ -39,7 +39,10 @@ import org.json.JSONObject;
 final class AppTime {
     /** Warn the child this long before a limit runs out. */
     private static final long WARN_MS = 5 * 60_000L;
-    /** While the screen is off nothing is used, so measure only this often (to notice a new day). */
+    /**
+     * While the screen is off and nothing plays, nothing is used, so measure only this often (to notice a new
+     * day). Playing with the screen off is measured on every tick, so a limit stops it on time.
+     */
     private static final long IDLE_MEASURE_MS = 10 * 60_000L;
     /** How often today's totals are written to the record. */
     private static final long SAVE_EVERY_MS = 5 * 60_000L;
@@ -245,12 +248,14 @@ final class AppTime {
         boolean newDay = rollOver(c, now);
         PowerManager pm = c.getSystemService(PowerManager.class);
         boolean screenOn = pm == null || pm.isInteractive();
-        if (!force && !newDay && !screenOn && now - lastMeasured < IDLE_MEASURE_MS) return;
+        android.media.AudioManager am = c.getSystemService(android.media.AudioManager.class);
+        boolean playing = am != null && am.isMusicActive();
+        if (!force && !newDay && !screenOn && !playing && now - lastMeasured < IDLE_MEASURE_MS) return;
         lastMeasured = now;
 
         Calendar cal = Calendar.getInstance();
         long midnight = startOfDay(now);
-        Map<String, List<long[]>> used = AppUsage.intervals(c, midnight, now);
+        Map<String, List<long[]>> used = used(c, midnight, now);
         Map<String, Long> totals = totals(used);
         Map<String, Long> counted = counted(c, used);
         JSONObject t = new JSONObject();
@@ -333,7 +338,21 @@ final class AppTime {
         cal.add(Calendar.DAY_OF_YEAR, -daysAgo);
         long start = cal.getTimeInMillis();
         cal.add(Calendar.DAY_OF_YEAR, 1);
-        saveDay(c, dayKey(start), totals(AppUsage.intervals(c, start, cal.getTimeInMillis())));
+        saveDay(c, dayKey(start), totals(used(c, start, cal.getTimeInMillis())));
+    }
+
+    /**
+     * Each app's time in use within [{@code from}, {@code to}]: on screen, or playing music or video. Where
+     * the two overlap (watching a video on screen) the time counts once.
+     */
+    private static Map<String, List<long[]>> used(Context c, long from, long to) {
+        Map<String, List<long[]>> out = AppUsage.intervals(c, from, to);
+        for (Map.Entry<String, List<long[]>> e :
+                MediaPlayback.intervals(c, from, to).entrySet()) {
+            out.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).addAll(e.getValue());
+        }
+        for (Map.Entry<String, List<long[]>> e : out.entrySet()) e.setValue(merge(e.getValue()));
+        return out;
     }
 
     private static Map<String, Long> totals(Map<String, List<long[]>> used) {

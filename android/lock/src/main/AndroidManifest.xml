@@ -137,6 +137,16 @@
                 android:resource="@xml/screen_service" />
         </service>
 
+        <!-- Sees which apps play music or video (MediaPlayback); reads no notifications. Enabled once over adb at setup. -->
+        <service
+            android:name=".MediaWatch"
+            android:exported="false"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <!-- Safe-list call limits: outgoing (call redirection role) and incoming (call screening role). -->
         <service
             android:name=".OutgoingCallGuard"

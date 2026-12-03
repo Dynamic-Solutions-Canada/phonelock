@@ -132,6 +132,7 @@
     <string name="setup_grant_limit_calls">限制去电</string>
     <string name="setup_grant_call_log">向家长提供通话记录</string>
     <string name="setup_grant_app_use">向家长提供应用使用情况</string>
+    <string name="setup_grant_media">将音乐和视频时间计入应用限制</string>
     <string name="setup_grant_files">向家长提供文件</string>
     <string name="setup_grant_idle">待机时保持运行（不受省电限制）</string>
 

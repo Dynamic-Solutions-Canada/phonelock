@@ -168,6 +168,7 @@ public class RemoteService extends Service {
             // A few times a day, look for a lock app update (on its own thread: a download can take a while).
             if (Updater.checkDue(this)) new Thread(() -> Updater.check(this, null), "update").start();
             Debugging.expireIfDue(this);
+            MediaPlayback.sample(this);
             AppTime.tick(this, false);
             int mode = Schedule.currentMode(this);
             if (mode != lastMode) {
@@ -234,7 +235,8 @@ public class RemoteService extends Service {
 
     /** A schedule boundary passed: re-lock and report it. */
     private void onModeChanged(int mode) {
-        // Apps that are no longer allowed get hidden, which closes them; the home screen re-reads on its tick.
+        // Apps that are no longer allowed get suspended or hidden, which stops their music; the home screen
+        // re-reads on its tick.
         Policy.apply(this);
         long until = Schedule.currentModeUntil(this);
         String txt;

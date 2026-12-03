@@ -28,7 +28,7 @@ GitHub Releases ──► the lock app's and the GitHub parent app's self-update
 
 | Area | Files |
 | --- | --- |
-| Lock app: policy, kiosk mode, restrictions | `android/lock/src/main/java/home/phonelock/Policy.java`, `AdminReceiver.java`, `HomeActivity.java` |
+| Lock app: policy, kiosk mode, restrictions | `android/lock/src/main/java/home/phonelock/Policy.java`, `AdminReceiver.java`, `HomeActivity.java`; `PlaybackStop.java` pauses a blocked app's music or video; `MediaPlayback.java`, `MediaWatch.java` and `PlayedTime.java` see which app is playing and record it for time limits (`AppTime.java`) |
 | Lock app: messages from and to parents | `Remote.java`, `RemoteService.java`, `Outbox.java`, `Crypto.java`, `Pairing.java` |
 | Both apps: secrets sealed at rest by the keystore | `SecretBox.java` (lock app), `SecretBox.kt` and `DeviceStore.kt` (parent app) |
 | Lock app: adb config broadcasts (pairing, release) | `ConfigReceiver.java` |

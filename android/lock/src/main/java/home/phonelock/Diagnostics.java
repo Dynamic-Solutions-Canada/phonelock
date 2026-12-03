@@ -123,6 +123,7 @@ final class Diagnostics {
         check(a, "Call redirection role", rm.isRoleHeld(RoleManager.ROLE_CALL_REDIRECTION), "Re-run the setup script");
         check(a, "Call log access", CallLogFeed.permitted(c), "Re-run the setup script");
         check(a, "App use access", AppUsage.permitted(c), "Use Fix setup over Wi-Fi");
+        check(a, "Music and video access (app limits)", MediaPlayback.permitted(c), "Use Fix setup over Wi-Fi");
         check(a, "File access", FileManager.permitted(), "Re-run the setup script");
         check(
                 a,

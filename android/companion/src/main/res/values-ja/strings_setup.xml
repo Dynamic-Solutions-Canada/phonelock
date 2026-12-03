@@ -132,6 +132,7 @@
     <string name="setup_grant_limit_calls">発信の制限</string>
     <string name="setup_grant_call_log">保護者向けの通話履歴</string>
     <string name="setup_grant_app_use">保護者向けのアプリ使用状況</string>
+    <string name="setup_grant_media">音楽と動画の時間をアプリの制限に含める</string>
     <string name="setup_grant_files">保護者向けのファイル</string>
     <string name="setup_grant_idle">アイドル状態での動作（バッテリー最適化の対象外）</string>
 

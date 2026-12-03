@@ -15,7 +15,7 @@ The same steps as `scripts/dev/configure-lock.sh` and the adb section of docs/de
 2. Install the lock app (the signed release APK).
 3. `dpm set-device-owner home.phonelock/.AdminReceiver`.
 4. Pairing: the parent app makes a new topic and key, and hands them over (the `remote`, `secret` and `name` config broadcasts) along with the parent PIN.
-5. One-time grants: screen view (accessibility), call screening and redirection roles, call log, all-files access, Do Not Disturb access, Doze exemption.
+5. One-time grants: screen view (accessibility), call screening and redirection roles, call log, all-files access, media playback (notification listener access, so music and video count toward app limits), Do Not Disturb access, Doze exemption.
 6. Check everything with the same checks as Diagnostics, then switch wireless debugging and developer options back off.
 
 ## Options

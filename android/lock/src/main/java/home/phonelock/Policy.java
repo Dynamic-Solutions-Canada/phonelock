@@ -411,7 +411,8 @@ public final class Policy {
 
         // 4. Hide every launchable app that isn't allowed.
         // Scheduled apps aren't hidden outside their hours (hiding would wipe them from the launcher state
-        // every night); instead they're suspended: closed, can't open, no notifications or sounds.
+        // every night); instead they're suspended: closed, can't open, no notifications or sounds (Android takes
+        // audio focus from a suspended app; PlaybackStop also pauses its player).
         Set<String> keep = new LinkedHashSet<>(lockPkgs);
         keep.addAll(Schedule.masks(c).keySet());
         hideApps(c, dpm, a, keep);
@@ -457,10 +458,16 @@ public final class Policy {
             "com.google.android.dialer", "com.android.dialer",
             "com.google.android.deskclock", "com.android.deskclock"));
 
+    /** The packages this app has suspended (blocked scheduled apps), as of the last apply. */
+    static Set<String> suspendedApps(Context c) {
+        Set<String> out = new LinkedHashSet<>();
+        for (String p : prefs(c).getString("suspended_by_us", "").split(",")) if (!p.isEmpty()) out.add(p);
+        return out;
+    }
+
     /** Suspends exactly {@code want} among the packages this app suspends, releasing the rest. */
     private static void suspendApps(Context c, DevicePolicyManager dpm, ComponentName a, Set<String> want) {
-        Set<String> was = new LinkedHashSet<>();
-        for (String p : prefs(c).getString("suspended_by_us", "").split(",")) if (!p.isEmpty()) was.add(p);
+        Set<String> was = suspendedApps(c);
         Set<String> release = new LinkedHashSet<>(was);
         release.removeAll(want);
         try {
@@ -471,6 +478,11 @@ public final class Policy {
                 now.removeAll(Arrays.asList(failed));
             }
             prefs(c).edit().putString("suspended_by_us", String.join(",", now)).apply();
+
+            // A player that ignores losing audio focus keeps playing: pause a newly blocked one.
+            Set<String> newlySuspended = new LinkedHashSet<>(now);
+            newlySuspended.removeAll(was);
+            PlaybackStop.forBlocked(c, newlySuspended);
         } catch (Exception e) {
             Log.w(TAG, "suspend: " + e);
         }

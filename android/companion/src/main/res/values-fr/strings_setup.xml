@@ -132,6 +132,7 @@
     <string name="setup_grant_limit_calls">Limitation des appels sortants</string>
     <string name="setup_grant_call_log">Journal d’appels pour les parents</string>
     <string name="setup_grant_app_use">Utilisation des applications pour les parents</string>
+    <string name="setup_grant_media">Temps de musique et de vidéo pour les limites d’applications</string>
     <string name="setup_grant_files">Fichiers pour les parents</string>
     <string name="setup_grant_idle">Fonctionnement en veille (exemption de l’économiseur de batterie)</string>
 

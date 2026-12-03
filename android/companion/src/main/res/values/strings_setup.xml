@@ -132,6 +132,7 @@
     <string name="setup_grant_limit_calls">Limiting outgoing calls</string>
     <string name="setup_grant_call_log">Call log for parents</string>
     <string name="setup_grant_app_use">App use for parents</string>
+    <string name="setup_grant_media">Music and video time for app limits</string>
     <string name="setup_grant_files">Files for parents</string>
     <string name="setup_grant_idle">Working while idle (battery saver exemption)</string>
 

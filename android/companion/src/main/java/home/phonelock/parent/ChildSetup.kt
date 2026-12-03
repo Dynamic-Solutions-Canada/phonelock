@@ -98,6 +98,8 @@ object ChildSetup {
         R.string.setup_grant_limit_calls to "cmd role add-role-holder android.app.role.CALL_REDIRECTION $LOCK_PACKAGE",
         R.string.setup_grant_call_log to "pm grant $LOCK_PACKAGE android.permission.READ_CALL_LOG",
         R.string.setup_grant_app_use to "appops set $LOCK_PACKAGE GET_USAGE_STATS allow",
+        // Lets the lock app see which app plays music or video, so listening counts toward its limit.
+        R.string.setup_grant_media to "cmd notification allow_listener $LOCK_PACKAGE/$LOCK_PACKAGE.MediaWatch",
         R.string.setup_grant_files to "appops set $LOCK_PACKAGE MANAGE_EXTERNAL_STORAGE allow",
         R.string.setup_grant_idle to "dumpsys deviceidle whitelist +$LOCK_PACKAGE",
     )
