@@ -4,8 +4,9 @@
   A locked-down phone for your child, managed from your own phone.
 </p>
 
+<!-- Badge follows README-3 (D-134): the shared GitHub badge copied from app-standards. -->
 <p align="center">
-  <a href="https://github.com/Dynamic-Solutions-Canada/phonelock/releases/latest">Download the parent app</a>
+  <a href="https://github.com/Dynamic-Solutions-Canada/phonelock/releases/latest"><img src="assets/badges/github.svg" alt="Download the PhoneLock parent app from GitHub" height="56" align="middle"></a>
 </p>
 
 PhoneLock is for parents who want to give a child a phone that does only what they allow. The child's phone shows a simple home screen with the apps you choose and nothing else, and you manage it from the PhoneLock app on your own phone: allow an app for a while, find the phone, ring it, or see its screen.
