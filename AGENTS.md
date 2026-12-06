@@ -49,7 +49,7 @@ Gradle tasks go through `scripts/dev/gradle`, which runs them in the memory-capp
 
 ## Release
 
-Use the `release` skill. Notes are committed per version in `release-notes/` (en-US plus six siblings) as the last commit before publishing, because the version is the commit count. `scripts/deploy/publish-release.sh` then builds from the pushed `HEAD` and creates release `v1.0.<commit count>` with the four fixed assets, and refuses to run without the notes.
+Use the `release` skill. Notes are committed per version in `release-notes/` (en-US plus six siblings) as the last commit before publishing, because the version is the commit count. `scripts/deploy/publish-release.sh` then builds from the pushed `HEAD` and creates release `v1.0.<commit count>` with the four fixed assets, and refuses to run without the notes. The skill ends by bringing the website's PhoneLock pages (today only the privacy policy) in line with the release and deploying them (REL-9, D-133), without waiting to be asked.
 
 ## Guidance map
 
