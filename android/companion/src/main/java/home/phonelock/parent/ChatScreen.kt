@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -119,7 +118,14 @@ internal fun ChatScreen(dev: String, name: String, state: PhoneState, onBack: ()
     }
 }
 
-/** The thread, oldest first, kept scrolled to the newest message as messages arrive. */
+/**
+ * The thread, oldest at the top, kept scrolled to the newest message as messages arrive.
+ *
+ * The list is laid out from the bottom (newest item first, reversed on screen), so it opens on the newest
+ * message without scrolling, and when the keyboard shrinks the screen the messages nearest the field stay in
+ * view and older ones move up out of sight, as in other chat apps. A top-anchored list hid the newest messages
+ * under the keyboard instead.
+ */
 @Composable
 private fun ChatThreadList(dev: String, thread: ChatThread) {
     val list = rememberLazyListState()
@@ -129,10 +135,19 @@ private fun ChatThreadList(dev: String, thread: ChatThread) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(messages.size) {
         now = System.currentTimeMillis()
-        if (messages.isNotEmpty()) list.animateScrollToItem(messages.size - 1)
+        // The list keeps the item it was showing when one is added below it, so bring the new message into view.
+        if (messages.isNotEmpty()) list.animateScrollToItem(0)
     }
-    LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        itemsIndexed(messages, key = { _, m -> m.cid }) { i, m ->
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        state = list,
+        reverseLayout = true,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Bottom),
+    ) {
+        // Item 0 is the newest message; `i` is the message's place in the thread, oldest first.
+        items(messages.size, key = { messages[messages.size - 1 - it].cid }) { row ->
+            val i = messages.size - 1 - row
+            val m = messages[i]
             val prev = messages.getOrNull(i - 1)
             // A day heading where the day changes, and the sender's name where the sender changes, as in Recent events.
             val newDay = prev == null || startOfDay(prev.at) != startOfDay(m.at)
