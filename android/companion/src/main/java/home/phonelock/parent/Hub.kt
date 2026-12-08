@@ -91,6 +91,11 @@ data class PhoneState(
      */
     val chatEvery: Int = 0,
     val chatUntil: Long = 0,
+    /**
+     * Whether the lock app can see which app plays music or video, so background listening counts toward
+     * limits. True when the lock app doesn't say (too old to have the feature, or no full state yet).
+     */
+    val canMedia: Boolean = true,
 ) {
     fun label(pkg: String) = labels[pkg] ?: pkg
 }
@@ -697,7 +702,7 @@ object Hub {
                                 dev to old.copy(
                                     others = s.others.filterNot { p -> p in old.home },
                                     notOffered = s.notOffered, labels = s.labels + old.labels, masks = s.masks,
-                                    schedule = s.schedule, calls = s.calls, canFiles = s.canFiles, canCallLog = s.canCallLog, canRelease = s.canRelease,
+                                    schedule = s.schedule, calls = s.calls, canFiles = s.canFiles, canCallLog = s.canCallLog, canMedia = s.canMedia, canRelease = s.canRelease,
                                     canChat = s.canChat,
                                     removable = s.removable, battAlert = s.battAlert, screenRules = s.screenRules, screenAreas = s.screenAreas, full = true,
                                 )
@@ -715,7 +720,7 @@ object Hub {
                     s.copy(
                         others = old.others.filterNot { it in s.home }, notOffered = old.notOffered, labels = old.labels + s.labels,
                         masks = old.masks, schedule = old.schedule, full = old.full, calls = old.calls,
-                        canFiles = old.canFiles, canCallLog = old.canCallLog, canRelease = old.canRelease, removable = old.removable,
+                        canFiles = old.canFiles, canCallLog = old.canCallLog, canMedia = old.canMedia, canRelease = old.canRelease, removable = old.removable,
                         canChat = old.canChat,
                         // Every state carries the chat limits (a chatlimit is answered with a partial one); older
                         // lock apps' partial states don't, so keep what was known.
@@ -877,6 +882,7 @@ object Hub {
             lang = if (m.has("lang")) m.optString("lang") else null,
             canRelease = m.optJSONObject("can")?.optBoolean("release") ?: false,
             canChat = m.optJSONObject("can")?.optBoolean("chat") ?: false,
+            canMedia = m.optJSONObject("can")?.optBoolean("media", true) ?: true,
             chatEvery = m.optJSONObject("chat")?.optInt("every") ?: 0,
             chatUntil = m.optJSONObject("chat")?.optLong("until") ?: 0,
         )
@@ -892,7 +898,7 @@ object Hub {
         .put("blocks", JSONObject(s.blocks as Map<*, *>)).put("version", s.version).put("updateReady", s.updateReady)
         .put("manual", JSONObject().put("mode", s.manualMode).put("until", s.manualUntil))
         .put("removable", JSONArray(s.removable.toList())).put("parentUntil", s.parentUntil).put("calls", s.calls.toJson())
-        .put("can", JSONObject().put("files", s.canFiles).put("calllog", s.canCallLog).put("release", s.canRelease).put("chat", s.canChat))
+        .put("can", JSONObject().put("files", s.canFiles).put("calllog", s.canCallLog).put("media", s.canMedia).put("release", s.canRelease).put("chat", s.canChat))
         .put("chat", JSONObject().put("every", s.chatEvery).put("until", s.chatUntil))
         .put("battAlert", s.battAlert).put("full", s.full).put("screenRules", JSONObject(s.screenRules as Map<*, *>))
         .put("screenAreas", JSONArray(s.screenAreas.map { JSONObject().put("key", it.key).put("name", it.name) }))

@@ -715,6 +715,7 @@ public final class Remote {
                         new JSONObject()
                                 .put("files", FileManager.permitted())
                                 .put("calllog", CallLogFeed.permitted(c))
+                                .put("media", MediaPlayback.permitted(c))
                                 .put("release", true)
                                 .put("chat", ChatLog.available(c)));
                 o.put("schedule", Schedule.rulesJson(c));

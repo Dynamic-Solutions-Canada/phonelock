@@ -71,6 +71,7 @@
     <string name="apps_limit_mon_fri">周一至周五</string>
     <string name="apps_limit_sat_sun">周六和周日</string>
     <string name="apps_limit_explainer">时间用完后，该应用会关闭到明天。通过“临时允许”给予的时间是额外的，不计入限额。</string>
+    <string name="apps_no_media_access">后台播放的音乐和视频尚未计入限额：请在此设备的设置中使用“通过 Wi-Fi 修复设置”。</string>
 
     <!-- App use report -->
     <string name="apps_app_use_title">应用使用情况</string>

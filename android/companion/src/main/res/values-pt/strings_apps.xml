@@ -71,6 +71,7 @@
     <string name="apps_limit_mon_fri">Segunda a sexta</string>
     <string name="apps_limit_sat_sun">Sábado e domingo</string>
     <string name="apps_limit_explainer">Quando o tempo acaba, o app fecha até o dia seguinte. O tempo que você permite com \"Permitir por um tempo\" é extra e não conta.</string>
+    <string name="apps_no_media_access">Músicas e vídeos tocando em segundo plano ainda não contam para os limites: use \"Corrigir configuração por Wi-Fi\" nas configurações deste dispositivo.</string>
 
     <!-- App use report -->
     <string name="apps_app_use_title">Uso de apps</string>

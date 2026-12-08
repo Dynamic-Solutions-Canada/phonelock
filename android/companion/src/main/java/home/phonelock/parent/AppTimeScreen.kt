@@ -66,6 +66,7 @@ internal fun AppTimeScreen(dev: String, name: String, state: PhoneState, onBack:
 
     Page(stringResource(R.string.apps_app_time_title), onBack, dev = dev, waitingOn = setOf("usage")) {
         Text(stringResource(R.string.apps_app_time_hint), style = MaterialTheme.typography.bodySmall)
+        if (!state.canMedia) Text(stringResource(R.string.apps_no_media_access), style = MaterialTheme.typography.bodySmall)
         ReportSection(dev, state)
         error[dev]?.let { Text(stringResource(R.string.apps_usage_error, it), color = MaterialTheme.colorScheme.error) }
     }
@@ -178,6 +179,7 @@ internal fun LimitDialog(
                     }
                 }
                 Text(stringResource(R.string.apps_limit_explainer), style = MaterialTheme.typography.bodySmall)
+                if (!state.canMedia) Text(stringResource(R.string.apps_no_media_access), style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
