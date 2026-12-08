@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -133,10 +134,18 @@ private fun ChatThreadList(dev: String, thread: ChatThread) {
     val ownName = Chat.ownName()
     val dots = remember(thread, ownName) { thread.seenDots(ownName) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(messages.size) {
-        now = System.currentTimeMillis()
-        // The list keeps the item it was showing when one is added below it, so bring the new message into view.
-        if (messages.isNotEmpty()) list.animateScrollToItem(0)
+    LaunchedEffect(messages.size) { now = System.currentTimeMillis() }
+
+    // The list keeps the item it was showing when one is added below it, so a new newest message would stay out
+    // of sight. requestScrollToItem overrides that in the same layout pass; an animated scroll started from an
+    // effect could lose the race while a sync was still adding messages, leaving the chat short of the bottom.
+    val newest = messages.lastOrNull()?.cid
+    var scrolledTo by remember { mutableStateOf<String?>(null) }
+    SideEffect {
+        if (newest != null && newest != scrolledTo) {
+            scrolledTo = newest
+            list.requestScrollToItem(0)
+        }
     }
     LazyColumn(
         Modifier.fillMaxSize(),
