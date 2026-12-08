@@ -151,20 +151,24 @@ private fun ChatThreadList(dev: String, thread: ChatThread) {
             val prev = messages.getOrNull(i - 1)
             // A day heading where the day changes, and the sender's name where the sender changes, as in Recent events.
             val newDay = prev == null || startOfDay(prev.at) != startOfDay(m.at)
-            if (newDay) {
-                Text(
-                    dayName(startOfDay(m.at), now),
-                    Modifier.padding(top = 6.dp),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
             val showSender = !m.mine && (prev == null || newDay || prev.from != m.from || prev.mine)
             val colour = if (m.mine) null else chatColour(m.from, thread)
-            ChatBubble(dev, m, colour, if (m.mine) thread.status(m) else null, showSender)
-            dots[m.seq]?.takeIf { m.seq > 0 }?.let { who ->
-                Box(Modifier.fillMaxWidth().padding(top = 2.dp), contentAlignment = Alignment.CenterEnd) {
-                    SeenDots(who, thread, label = { Chat.senderName(dev, it) })
+            // One column per item, so the heading stays above its message and the seen dots below it in the
+            // reversed list.
+            Column(Modifier.fillMaxWidth()) {
+                if (newDay) {
+                    Text(
+                        dayName(startOfDay(m.at), now),
+                        Modifier.padding(top = 6.dp),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                ChatBubble(dev, m, colour, if (m.mine) thread.status(m) else null, showSender)
+                dots[m.seq]?.takeIf { m.seq > 0 }?.let { who ->
+                    Box(Modifier.fillMaxWidth().padding(top = 2.dp), contentAlignment = Alignment.CenterEnd) {
+                        SeenDots(who, thread, label = { Chat.senderName(dev, it) })
+                    }
                 }
             }
         }
