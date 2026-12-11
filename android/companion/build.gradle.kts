@@ -140,6 +140,10 @@ dependencies {
     // Push through the PhoneLock hub (approved: Firebase Cloud Messaging)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    // Firebase pulls in AndroidX DataStore 1.1.x, whose native library ends RELRO off a 16 KB boundary and draws
+    // Play Console's "older Android NDK" warning. 1.3.0 ships it aligned on every ABI; DataStore's modules form an
+    // atomic version group, so this one raises them all (approved: Ryan, 16 KB page-size fix (2026-12-11)).
+    implementation(libs.datastore.preferences)
     // Drawing and scanning setup and pairing QR codes (approved: ZXing core)
     implementation(libs.zxing.core)
     // In-app map of where the device has been (approved: Google Maps SDK; map loads in apps are free).
