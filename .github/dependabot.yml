@@ -8,6 +8,12 @@ updates:
       all-deps:
         patterns:
           - "*"
+      # The groups above cover only the weekly updates, so security updates need their own (HYG-8).
+      # Majors stay out of it, and get a pull request each.
+      gradle-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
@@ -17,6 +23,10 @@ updates:
       all-deps:
         patterns:
           - "*"
+      github-actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   # The root package.json holds the npm dev tools (devkit and its icon renderer); nothing npm ships.
   - package-ecosystem: "npm"
@@ -31,6 +41,10 @@ updates:
       all-deps:
         patterns:
           - "*"
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   # The build container's JDK image (PLAT-11).
   - package-ecosystem: "docker"
