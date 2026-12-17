@@ -98,6 +98,10 @@
     <string name="home_event_turned_on">Eingeschaltet</string>
     <!-- %1$d is the battery level in percent -->
     <string name="home_event_turned_on_battery">Eingeschaltet (Akku %1$d\u00A0%%)</string>
+    <!-- The same, when the phone restarted and nobody has unlocked its screen since -->
+    <string name="home_event_turned_on_locked">Eingeschaltet, noch nicht entsperrt</string>
+    <!-- %1$d is the battery level in percent -->
+    <string name="home_event_turned_on_locked_battery">Eingeschaltet, noch nicht entsperrt (Akku %1$d\u00A0%%)</string>
     <!-- %1$s is the phone's name as the parents set it -->
     <string name="home_event_ring_stopped_by">%1$s hat das Klingeln beendet</string>
     <!-- Used instead of the one above when the phone has no name -->

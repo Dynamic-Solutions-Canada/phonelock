@@ -80,7 +80,7 @@ Parent app:
 Lock app:
 
 - **Preferences:** `phonelock` (policy, PIN hash, sealed pairing key and settings). A plain key from an older version is sealed on first start; `adb shell am broadcast ... --es cmd status` reports `key=lost` if the phone can no longer read it, and the home screen asks the child to have a parent set it up again (Fix setup over Wi-Fi re-sends it).
-- **Files:** `track.json` (the location log), `app_days.json` (in device-protected storage, so time limits work before the phone is unlocked), and `update.apk` while an update installs.
+- **Files:** `track.json` (the location log), `track-locked.json` (readings taken between a restart and the first unlock, in device-protected storage so they can be written then; it keeps only readings not sent yet and the latest one, and they move to `track.json` after the unlock), `app_days.json` (in device-protected storage, so time limits work before the phone is unlocked), and `update.apk` while an update installs.
 - **Shared storage:** files a parent sends to the child's phone are saved in its shared storage and stay there.
 - **Device policy:** the device-owner restrictions stay in force until the lock app is released (see adb control below).
 

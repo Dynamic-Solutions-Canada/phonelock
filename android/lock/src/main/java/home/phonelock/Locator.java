@@ -2,6 +2,7 @@ package home.phonelock;
 
 import android.content.Context;
 import android.location.Location;
+import android.location.LocationListener;
 import android.location.LocationManager;
 import android.location.LocationRequest;
 import android.os.CancellationSignal;
@@ -19,6 +20,13 @@ import org.json.JSONObject;
 final class Locator {
     /** How long to wait for a fresh fix before settling for the last known one. */
     private static final long TIMEOUT_MS = 30_000;
+    /**
+     * The same before the first unlock, when the fix often has to come from GPS alone, started cold. Parent apps
+     * stop waiting for the reply after 60 s.
+     */
+    private static final long LOCKED_TIMEOUT_MS = 45_000;
+    /** Before the first unlock, a fix at least this accurate is taken at once; a vaguer one waits for a better. */
+    private static final float GOOD_ACCURACY_M = 100;
 
     private Locator() {}
 
@@ -56,7 +64,7 @@ final class Locator {
             done.countDown();
         });
         try {
-            done.await(TIMEOUT_MS + 5_000, java.util.concurrent.TimeUnit.MILLISECONDS);
+            done.await(LOCKED_TIMEOUT_MS + 5_000, java.util.concurrent.TimeUnit.MILLISECONDS);
         } catch (InterruptedException ignored) {
         }
         return out[0];
@@ -70,6 +78,10 @@ final class Locator {
      */
     static void fix(Context c, boolean precise, java.util.function.Consumer<Location> done) {
         LocationManager lm = c.getSystemService(LocationManager.class);
+        if (lm.isLocationEnabled() && DirectBoot.locked(c)) {
+            fixWhileLocked(c, lm, done);
+            return;
+        }
         String provider = lm.isLocationEnabled() ? pickProvider(lm) : null;
         if (provider == null) {
             done.accept(null);
@@ -108,6 +120,51 @@ final class Locator {
             main.removeCallbacks(timeout);
             done.accept(null);
         }
+    }
+
+    /**
+     * {@link #fix} before the first unlock: asks every provider at once, because the fused one may be present but
+     * never answer (it belongs to Play services, which run only in part then). Hands over the first good fix, or
+     * the best one when the time is up, else the last known.
+     */
+    private static void fixWhileLocked(Context c, LocationManager lm, java.util.function.Consumer<Location> done) {
+        Handler main = new Handler(Looper.getMainLooper());
+        // All on the main thread, where the fixes arrive too, so nothing here needs a lock.
+        main.post(() -> {
+            Location[] best = new Location[1];
+            boolean[] answered = new boolean[1];
+            LocationListener[] listener = new LocationListener[1];
+
+            Runnable finish = () -> {
+                if (answered[0]) return;
+                answered[0] = true;
+                lm.removeUpdates(listener[0]);
+                done.accept(best[0] != null ? best[0] : lastKnown(lm));
+            };
+            listener[0] = loc -> {
+                if (best[0] == null || accuracy(loc) < accuracy(best[0])) best[0] = loc;
+                if (accuracy(best[0]) > GOOD_ACCURACY_M) return;
+                main.removeCallbacks(finish);
+                finish.run();
+            };
+
+            main.postDelayed(finish, LOCKED_TIMEOUT_MS);
+            String[] providers = {
+                LocationManager.FUSED_PROVIDER, LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER
+            };
+            for (String p : providers) {
+                try {
+                    if (lm.hasProvider(p)) lm.requestLocationUpdates(p, 1_000, 0f, listener[0], Looper.getMainLooper());
+                } catch (SecurityException | IllegalArgumentException e) {
+                    Log.w(Policy.TAG, "locked fix " + p + ": " + e);
+                }
+            }
+        });
+    }
+
+    /** A fix's accuracy in metres; the worst possible when it has none. */
+    private static float accuracy(Location loc) {
+        return loc.hasAccuracy() ? loc.getAccuracy() : Float.MAX_VALUE;
     }
 
     /** Prefer the fused provider, which blends Wi-Fi, cell and GPS and works indoors. */

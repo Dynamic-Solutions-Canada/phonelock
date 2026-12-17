@@ -95,6 +95,10 @@
     <string name="home_event_turned_on">電源がオンになりました</string>
     <!-- %1$d is the battery level in percent -->
     <string name="home_event_turned_on_battery">電源がオンになりました（バッテリー %1$d%%）</string>
+    <!-- The same, when the phone restarted and nobody has unlocked its screen since -->
+    <string name="home_event_turned_on_locked">電源がオンになりました（まだロック解除されていません）</string>
+    <!-- %1$d is the battery level in percent -->
+    <string name="home_event_turned_on_locked_battery">電源がオンになりました（まだロック解除されていません、バッテリー %1$d%%）</string>
     <!-- %1$s is the phone's name as the parents set it -->
     <string name="home_event_ring_stopped_by">%1$s が鳴動を停止しました</string>
     <!-- Used instead of the one above when the phone has no name -->

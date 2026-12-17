@@ -177,6 +177,8 @@ final class Updater {
 
     /** Installs a ready update if the screen is off and nothing is ringing or in a call. */
     static void installIfIdle(Context c) {
+        // The downloaded file can't be read before the first unlock.
+        if (DirectBoot.locked(c)) return;
         int ready = readyVersion(c);
         if (ready == 0) return;
         PowerManager pm = c.getSystemService(PowerManager.class);

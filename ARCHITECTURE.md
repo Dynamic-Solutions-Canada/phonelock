@@ -21,6 +21,7 @@ GitHub Releases ──► the lock app's and the GitHub parent app's self-update
 
 ## Decisions that surprise newcomers
 
+- **A restarted phone is only half awake until its first unlock.** Android keeps ordinary app storage encrypted and most apps stopped until then. So that a phone lost in that state can still be found, the lock app's remote service, location log and ring screen run in it (`directBootAware`), and `DirectBoot` decides what they may do: Find, Ring, status and the location log work; every other message stays on the hub until the unlock; policy, chat and the updater do nothing. Code reached from those parts may use only device-protected storage.
 - The rules every change must keep (published builds reach phones unattended, fixed asset names, the pinned certificate, the commit-count version, end-to-end encryption) are under Behaviour in `AGENTS.md`, and the dependency rules under its conventions.
 - A parent can release a phone, ending PhoneLock's control; the phone acts on it only within five minutes of it being sent, so a delayed message can't free a phone later.
 
@@ -31,6 +32,7 @@ GitHub Releases ──► the lock app's and the GitHub parent app's self-update
 | Lock app: policy, kiosk mode, restrictions | `android/lock/src/main/java/home/phonelock/Policy.java`, `AdminReceiver.java`, `HomeActivity.java`; `PlaybackStop.java` pauses a blocked app's music or video; `MediaPlayback.java`, `MediaWatch.java` and `PlayedTime.java` see which app is playing and record it for time limits (`AppTime.java`) |
 | Lock app: messages from and to parents | `Remote.java`, `RemoteService.java`, `Outbox.java`, `Crypto.java`, `Pairing.java` |
 | Both apps: secrets sealed at rest by the keystore | `SecretBox.java` (lock app), `SecretBox.kt` and `DeviceStore.kt` (parent app) |
+| Lock app: what works between a restart and the first unlock | `DirectBoot.java`, `BootReceiver.java` |
 | Lock app: adb config broadcasts (pairing, release) | `ConfigReceiver.java` |
 | Lock app: release (ending its control, from a parent or adb) | `Release.java` |
 | Lock app: self-update | `Updater.java` |

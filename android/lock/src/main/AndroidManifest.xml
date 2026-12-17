@@ -80,8 +80,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- directBootAware here and below: works between a restart and the first unlock, so a phone lost then
+             can be found and rung (see DirectBoot). Anything added to these may use only device-protected storage. -->
         <service
             android:name=".RemoteService"
+            android:directBootAware="true"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
@@ -117,6 +120,7 @@
 
         <activity
             android:name=".RingActivity"
+            android:directBootAware="true"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:launchMode="singleTask"
@@ -174,9 +178,15 @@
         <receiver android:name=".Updater$Result" android:exported="false" />
 
         <!-- The location log's 15-minute alarm. -->
-        <receiver android:name=".LocationLog$Tick" android:exported="false" />
+        <receiver
+            android:name=".LocationLog$Tick"
+            android:directBootAware="true"
+            android:exported="false" />
 
-        <receiver android:name=".BootReceiver" android:exported="true">
+        <receiver
+            android:name=".BootReceiver"
+            android:directBootAware="true"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />

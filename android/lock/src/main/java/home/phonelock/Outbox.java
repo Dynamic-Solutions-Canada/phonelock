@@ -89,7 +89,8 @@ final class Outbox {
 
     /**
      * Sends whatever is waiting: alerts first, then chat messages, then location readings. Returns at once.
-     * Called on every service start (each return to the home screen), so at most once a minute.
+     * Called on every service start (each return to the home screen), so at most once a minute, unless an alert
+     * is still waiting: one made right after a restart finds no network yet, and goes out as soon as there is.
      */
     static void flush(Context c) {
         long now = System.currentTimeMillis();
@@ -101,6 +102,7 @@ final class Outbox {
             flushAlerts(app);
             ChatLog.flush(app, SEND_TIMEOUT_MS);
             LocationLog.flush(app, SEND_TIMEOUT_MS, false);
+            if (pendingAlerts(app) > 0) lastFlush = 0;
         });
     }
 

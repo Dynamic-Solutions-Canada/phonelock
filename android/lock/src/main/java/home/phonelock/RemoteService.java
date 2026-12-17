@@ -66,9 +66,14 @@ public class RemoteService extends Service {
         DeviceWatch.start(this);
         DeviceWatch.checkSims(this);
         CallLogFeed.watch(this);
-        ScreenViewGuard.watch(this);
-        BuiltInApps.addOnce(this);
-        BuiltInApps.addChatOnce(this);
+        // These wait for the first unlock: the accessibility service can't run before it, Android doesn't know
+        // this app's language yet, and the home screen isn't shown. The service is started again then.
+        if (!DirectBoot.locked(this)) {
+            ScreenViewGuard.watch(this);
+            Language.remember(this);
+            BuiltInApps.addOnce(this);
+            BuiltInApps.addChatOnce(this);
+        }
         if (screenOff == null) {
             // A downloaded update installs when the screen turns off, never while she's using the device.
             screenOff = new android.content.BroadcastReceiver() {
@@ -165,6 +170,10 @@ public class RemoteService extends Service {
             } catch (InterruptedException e) {
                 if (!running) return;
             }
+            // Before the first unlock the schedule, limits and grants can't be applied (see DirectBoot). What
+            // changes meanwhile is noticed on the first round after it.
+            if (DirectBoot.locked(this)) continue;
+            if (DirectBoot.finishDue(this)) reconnect();
             // A few times a day, look for a lock app update (on its own thread: a download can take a while).
             if (Updater.checkDue(this)) new Thread(() -> Updater.check(this, null), "update").start();
             Debugging.expireIfDue(this);
@@ -255,6 +264,18 @@ public class RemoteService extends Service {
         }
     }
 
+    /**
+     * Drops the hub connection so the listener makes a new one at once, which brings the messages that waited for
+     * the unlock ({@link DirectBoot#finish}). Harmless to repeat. Call off the main thread.
+     */
+    private void reconnect() {
+        HttpURLConnection c = conn;
+        if (c != null) c.disconnect();
+        // Ends a wait between attempts.
+        Thread l = listener;
+        if (l != null) l.interrupt();
+    }
+
     private void listenLoop() {
         long backoff = 2_000;
         while (running) {
@@ -264,8 +285,14 @@ public class RemoteService extends Service {
                 continue;
             }
             try {
+                if (DirectBoot.finishDue(this)) {
+                    DirectBoot.finish(this);
+                    // What parents were sent while it was locked left most things out.
+                    Remote.sendState(this, true);
+                }
                 String since = Policy.prefs(this).getString("ntfy_last_id", null);
                 if (since == null) since = String.valueOf(System.currentTimeMillis() / 1000);
+                if (DirectBoot.locked(this)) DirectBoot.connecting(this, since);
                 URL u = new URL(server(this) + "/" + topic + "/json?since=" + since);
                 HttpURLConnection c = (HttpURLConnection) u.openConnection();
                 conn = c;

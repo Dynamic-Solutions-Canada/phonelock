@@ -23,6 +23,9 @@ final class Language {
      */
     private static final String SET_UP_KEY = "language_set_up";
 
+    /** The last known language tag, for {@link #restoreWhileLocked}; "" when following the device. */
+    private static final String TAG_KEY = "language_tag";
+
     /** Records that this phone's language follows the language-aware rules (see {@link #SET_UP_KEY}). */
     static void markSetUp(Context c) {
         Policy.prefs(c).edit().putBoolean(SET_UP_KEY, true).apply();
@@ -75,11 +78,39 @@ final class Language {
         LocaleList locales = wanted.isEmpty() ? LocaleList.getEmptyLocaleList() : LocaleList.forLanguageTags(wanted);
         c.getSystemService(LocaleManager.class).setApplicationLocales(locales);
         markSetUp(c);
+        remember(c, wanted);
 
         // Android recreates the screens itself; the service's ongoing notification and channel names are
         // re-posted in the new language when it starts again (starting it while running is routine).
         RemoteService.start(c);
         return true;
+    }
+
+    /**
+     * Keeps this app's language where it can be read before the next first unlock. Called as the service starts,
+     * so a phone set up before this existed, or whose language was changed in Android's settings, is covered too.
+     */
+    static void remember(Context c) {
+        remember(c, current(c));
+    }
+
+    private static void remember(Context c, String tag) {
+        Policy.prefs(c).edit().putString(TAG_KEY, tag).apply();
+    }
+
+    /**
+     * Before the first unlock, gives this app its language back: Android keeps it in storage it can't open yet,
+     * and would word everything in the device's language until then. Android reads its own copy after the unlock.
+     */
+    static void restoreWhileLocked(Context c) {
+        String tag = Policy.prefs(c).getString(TAG_KEY, "");
+        if (tag.isEmpty() || !DirectBoot.locked(c) || !current(c).isEmpty()) return;
+        try {
+            c.getSystemService(LocaleManager.class).setApplicationLocales(LocaleList.forLanguageTags(tag));
+        } catch (RuntimeException e) {
+            // Only the wording is affected; the phone must still be found.
+            Log.w(Policy.TAG, "language while locked: " + e);
+        }
     }
 
     /** The language tag picked for this app, or "" when it follows the device. */

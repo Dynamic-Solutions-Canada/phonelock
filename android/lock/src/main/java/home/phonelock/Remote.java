@@ -63,6 +63,12 @@ public final class Remote {
      */
     static void handle(Context c, String body, String attachmentUrl, long serverTime) {
         if (!paired(c)) {
+            // Before the first unlock this may only mean the pairing can't be read yet, never that plain
+            // commands are welcome.
+            if (DirectBoot.locked(c)) {
+                DirectBoot.leaveWaiting(c);
+                return;
+            }
             // Legacy plain-text commands only work until a pairing secret is set.
             if (body.startsWith(RemoteService.REPLY_PREFIX) || body.startsWith("{")) return;
             String out = Grants.command(c, body);
@@ -75,6 +81,10 @@ public final class Remote {
             JSONObject m = new JSONObject(json);
             String from = m.optString("from");
             if (FROM.equals(from)) return; // our own echo
+            if (DirectBoot.locked(c) && !DirectBoot.answers(m.optString("t"))) {
+                waitForUnlock(c, m);
+                return;
+            }
             if (!fresh(c, m)) return;
             if ("big".equals(m.optString("t"))) {
                 // A parent message too large for ntfy's 4 KB limit, carried as an encrypted attachment.
@@ -88,6 +98,16 @@ public final class Remote {
         } catch (Exception e) {
             Log.w(Policy.TAG, "remote: " + e);
         }
+    }
+
+    /**
+     * Leaves {@code m} for after the first unlock ({@link DirectBoot}), without marking it as seen: the hub sends
+     * it again then. Parents are told once that their changes wait, so a tap that does nothing isn't a mystery.
+     */
+    private static void waitForUnlock(Context c, JSONObject m) {
+        boolean first = DirectBoot.expected(m.optString("t")) && live(m) && DirectBoot.tellWaiting(c);
+        DirectBoot.leaveWaiting(c);
+        if (first) event(c, c.getString(R.string.events_waits_for_unlock));
     }
 
     /** Downloads and decrypts a "big" wrapper's attachment (at most 1 MB); null if anything is off. */
@@ -167,7 +187,9 @@ public final class Remote {
         String who = from.isEmpty() || "Parent".equals(from) ? c.getString(R.string.events_a_parent) : from;
         switch (m.optString("t")) {
             case "status":
-                sendState(c, m.optBoolean("full", false));
+                // Before the first unlock Android leaves out most apps, and a full state would take them off
+                // the parents' lists; a full one follows the unlock.
+                sendState(c, m.optBoolean("full", false) && !DirectBoot.locked(c));
                 break;
             case "grant": {
                 String pkg = m.optString("app");

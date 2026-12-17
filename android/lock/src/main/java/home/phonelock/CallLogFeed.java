@@ -53,7 +53,8 @@ final class CallLogFeed {
 
     /** Starts watching the call log (once per process); each change sends the calls not sent yet. */
     static synchronized void watch(Context c) {
-        if (observer != null || !permitted(c)) return;
+        // Android's call log can't be read before the first unlock.
+        if (observer != null || DirectBoot.locked(c) || !permitted(c)) return;
         Context app = c.getApplicationContext();
         observer = new ContentObserver(new Handler(Looper.getMainLooper())) {
             @Override

@@ -333,6 +333,7 @@ final class ChatLog {
      * has to wait is sent by a later flush. Blocks; call from the outbox worker.
      */
     static void flush(Context c, long timeoutMs) {
+        if (DirectBoot.locked(c)) return;
         while (true) {
             ChatHistory.Msg next;
             long wait;
@@ -559,6 +560,9 @@ final class ChatLog {
 
     /** The thread, loaded on first use. Call with the class lock held. */
     private static ChatHistory history(Context c) {
+        // Before the first unlock the stored thread can't be read. An empty one must not be kept, or the next
+        // save would replace the real one with it.
+        if (DirectBoot.locked(c)) return new ChatHistory();
         if (cached == null) cached = load(c);
         return cached;
     }
@@ -638,6 +642,7 @@ final class ChatLog {
 
     /** Writes the thread through a temp file, so a crash mid-write can't lose it. Call with the lock held. */
     private static void save(Context c, ChatHistory h) {
+        if (DirectBoot.locked(c)) return;
         try {
             Policy.prefs(c)
                     .edit()

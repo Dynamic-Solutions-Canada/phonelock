@@ -4,6 +4,11 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
+/**
+ * Brings the lock app back after the phone starts or the app is updated. Android reports a start twice: as soon
+ * as the system is up (LOCKED_BOOT_COMPLETED, possibly before anyone unlocks the phone, see {@link DirectBoot})
+ * and again once it is unlocked (BOOT_COMPLETED).
+ */
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent i) {
@@ -17,19 +22,10 @@ public class BootReceiver extends BroadcastReceiver {
                 android.util.Log.w(Policy.TAG, "language after update: " + e);
             }
         }
-        // A reboot always ends parent mode.
-        if (!updated) {
-            Policy.storeParentUntil(c, 0);
-        }
-        // Pairs with "Turning off": parents see when it came back, even if it starts without signal.
-        if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {
-            int level = Battery.level(c);
-            Outbox.note(
-                    c,
-                    level >= 0
-                            ? c.getString(R.string.home_event_turned_on_battery, level)
-                            : c.getString(R.string.home_event_turned_on));
-        }
+        Language.restoreWhileLocked(c);
+        // In the app's language, which Android may not have applied to c yet.
+        if (!updated && !DirectBoot.startedThisBoot(c)) onStarted(Language.localized(c));
+        // Does nothing until the first unlock; the second broadcast applies it then.
         Policy.apply(c);
         RemoteService.start(c);
         // Bring our home screen (and the kiosk) straight back: while this app was being updated, Android
@@ -43,5 +39,28 @@ public class BootReceiver extends BroadcastReceiver {
                 android.util.Log.w(Policy.TAG, "home after update: " + e);
             }
         }
+    }
+
+    /** What a restart means, done once for each: at the first broadcast, unless the pairing isn't readable yet. */
+    private static void onStarted(Context c) {
+        // A reboot always ends parent mode.
+        Policy.storeParentUntil(c, 0);
+        // Android forgot the location log's alarm; without this it would be thought still set.
+        LocationLog.forgetAlarm(c);
+        // The note needs the pairing. If the keystore isn't ready yet, the broadcast after the unlock sends it.
+        if (DirectBoot.locked(c) && !Remote.paired(c)) return;
+        DirectBoot.markStarted(c);
+        // Pairs with "Turning off": parents see when it came back, even if it starts without signal.
+        Outbox.note(c, turnedOn(c, Battery.level(c), DirectBoot.needsUnlock(c)));
+    }
+
+    /** "Turned on", with the battery {@code level} unless it is unknown (-1), and whether it still waits for an unlock. */
+    private static String turnedOn(Context c, int level, boolean needsUnlock) {
+        if (level < 0) {
+            return c.getString(needsUnlock ? R.string.home_event_turned_on_locked : R.string.home_event_turned_on);
+        }
+        return c.getString(
+                needsUnlock ? R.string.home_event_turned_on_locked_battery : R.string.home_event_turned_on_battery,
+                level);
     }
 }

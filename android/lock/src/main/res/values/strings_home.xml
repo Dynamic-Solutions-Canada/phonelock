@@ -99,6 +99,10 @@
     <string name="home_event_turned_on">Turned on</string>
     <!-- %1$d is the battery level in percent -->
     <string name="home_event_turned_on_battery">Turned on (battery %1$d%%)</string>
+    <!-- The same, when the phone restarted and nobody has unlocked its screen since -->
+    <string name="home_event_turned_on_locked">Turned on, not unlocked yet</string>
+    <!-- %1$d is the battery level in percent -->
+    <string name="home_event_turned_on_locked_battery">Turned on, not unlocked yet (battery %1$d%%)</string>
     <!-- %1$s is the phone's name as the parents set it -->
     <string name="home_event_ring_stopped_by">%1$s stopped the ringing</string>
     <!-- Used instead of the one above when the phone has no name -->

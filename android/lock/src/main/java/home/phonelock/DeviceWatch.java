@@ -123,6 +123,8 @@ final class DeviceWatch {
      * removal or a different card. The first check after setup only remembers them.
      */
     static void checkSims(Context c) {
+        // The cards may not be read yet right after a start, which would look like a removed SIM.
+        if (DirectBoot.locked(c)) return;
         String now;
         String names;
         try {

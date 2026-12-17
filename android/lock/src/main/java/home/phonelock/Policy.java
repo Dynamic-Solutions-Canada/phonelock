@@ -306,8 +306,13 @@ public final class Policy {
         return System.currentTimeMillis() - appliedAt < 3_000;
     }
 
-    /** Re-apply everything. Call often (from the main thread, prefer [applySoon]). */
+    /**
+     * Re-apply everything. Call often (from the main thread, prefer [applySoon]). Does nothing before the first
+     * unlock: Android leaves most apps out of its lists then, so the wrong ones would be hidden or shown. What
+     * was applied before the restart still holds.
+     */
     static synchronized void apply(Context c) {
+        if (DirectBoot.locked(c)) return;
         if (!isOwner(c)) {
             Log.w(TAG, "not device owner; nothing applied");
             return;

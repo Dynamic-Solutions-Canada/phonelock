@@ -229,6 +229,9 @@
     <!-- Audience: parent. An alert that reaches the parents late says when it happened. %1$s: the alert (one of
          the messages above); %2$s: the time it happened. -->
     <string name="events_late">%1$s（%2$s に発生）</string>
+    <!-- Audience: parent. Sent once when a parent changes something on a phone that restarted and hasn't been
+         unlocked since: finding and ringing it work, everything else happens after the unlock. -->
+    <string name="events_waits_for_unlock">スマートフォンは再起動後、まだロック解除されていません。位置の確認と呼び出しはできます。変更はロック解除後に反映されます</string>
 
     <!-- Audience: child and parent. The name of a daily app time limit that has no name of its own and no apps. -->
     <string name="events_limit_apps">アプリ</string>

@@ -29,6 +29,10 @@ import org.json.JSONObject;
  * just extended. Every tick also sends a heartbeat with the battery level, so parents can tell "still there"
  * from "no news".
  *
+ * <p>Between a restart and the first unlock the log can't be opened ({@link DirectBoot}), so readings go to a
+ * small second file that can, and move into the log after the unlock. That file is less protected, so it holds
+ * only what hasn't reached the parents yet and the latest place.
+ *
  * <p>Entry fields: {@code t} first seen, {@code to} last seen, {@code lat}/{@code lng}, {@code acc} metres,
  * {@code batt}/{@code chg} at the last reading; kept on the device only: {@code u} last changed (the send
  * cursor), {@code f} time of the last real fix, {@code w} Wi-Fi network (BSSID).
@@ -54,7 +58,7 @@ final class LocationLog {
     private static final long MAX_GAP_MS = 2 * EVERY_MS + 5 * 60_000L;
     /** Entries per "track" message; larger batches go in several. */
     private static final int BATCH = 300;
-    /** Upper bound on one tick: fix (35 s) plus queued alerts and the location send. */
+    /** Upper bound on one tick: fix (35 s, 50 s before the first unlock) plus alerts and the send. */
     private static final long TICK_WAKE_MS = 180_000;
 
     private LocationLog() {}
@@ -80,6 +84,14 @@ final class LocationLog {
         AlarmManager am = c.getSystemService(AlarmManager.class);
         am.setAndAllowWhileIdle(
                 AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + wait, tickIntent(c));
+    }
+
+    /**
+     * Forgets when the next tick was due: a restart cancels every alarm, so {@link #schedule} must set it again.
+     * The first reading then comes about a minute after the start.
+     */
+    static void forgetAlarm(Context c) {
+        Policy.prefs(c).edit().remove("track_next_at").remove("track_tick").commit();
     }
 
     private static PendingIntent tickIntent(Context c) {
@@ -129,7 +141,8 @@ final class LocationLog {
         String wifi = bssid(c);
         boolean sameWifi;
         synchronized (LocationLog.class) {
-            JSONArray log = load(c);
+            File f = store(c);
+            JSONArray log = load(f);
             JSONObject last = log.length() > 0 ? log.optJSONObject(log.length() - 1) : null;
             sameWifi = last != null
                     && wifi != null
@@ -139,38 +152,40 @@ final class LocationLog {
             // emergency alert, when every reading is a real fix.
             if (sameWifi && now - last.optLong("f") < REFIX_MS && !Emergency.tracking(c)) {
                 extend(c, last, now, null, wifi);
-                save(c, log);
+                save(f, log);
                 return;
             }
         }
 
         Location fix = Locator.fixNow(c, Emergency.tracking(c));
-        // Getting a fix can take up to 40 s; what happens next is stamped with the time it arrived.
+        // Getting a fix can take most of a minute; what happens next is stamped with the time it arrived.
         now = System.currentTimeMillis();
         // A stale last-known fix would put her somewhere she was hours ago, so it counts as none.
         boolean fresh = fix != null && now - fix.getTime() <= EVERY_MS;
 
         synchronized (LocationLog.class) {
-            JSONArray log = load(c);
+            File f = store(c);
+            JSONArray log = load(f);
             JSONObject last = log.length() > 0 ? log.optJSONObject(log.length() - 1) : null;
             if (!fresh) {
                 // Still on the same Wi-Fi: she's still there even without a fix (indoors, say), so keep
                 // the entry going. Otherwise skip; the heartbeat still reports battery and "seen".
                 if (sameWifi && last != null) {
                     extend(c, last, now, null, wifi);
-                    save(c, log);
+                    save(f, log);
                 }
                 return;
             }
-            record(c, log, last, now, fix, wifi);
+            record(c, f, log, last, now, fix, wifi);
         }
     }
 
     /**
-     * Adds [fix] to the log: extends the last entry if it's the same place, else starts a new one and marks
-     * her as moving (so the next readings come every 2 minutes). Call with the log lock held.
+     * Adds [fix] to [log], read from [f], and saves it: extends the last entry if it's the same place, else
+     * starts a new one and marks her as moving (so the next readings come every 2 minutes). Call with the log
+     * lock held.
      */
-    private static void record(Context c, JSONArray log, JSONObject last, long now, Location fix, String wifi) {
+    private static void record(Context c, File f, JSONArray log, JSONObject last, long now, Location fix, String wifi) {
         if (last != null && now - last.optLong("to") < MAX_GAP_MS && samePlace(last, fix)) {
             extend(c, last, now, fix, wifi);
         } else {
@@ -183,7 +198,7 @@ final class LocationLog {
                         .apply();
             }
         }
-        save(c, prune(log, now));
+        save(f, prune(log, now));
     }
 
     /** Whether she moved recently, so readings should come often. */
@@ -202,9 +217,10 @@ final class LocationLog {
         if (now - fix.getTime() > 60_000) return;
         boolean wasMoving = moving(c);
         synchronized (LocationLog.class) {
-            JSONArray log = load(c);
+            File f = store(c);
+            JSONArray log = load(f);
             JSONObject last = log.length() > 0 ? log.optJSONObject(log.length() - 1) : null;
-            record(c, log, last, now, fix, bssid(c));
+            record(c, f, log, last, now, fix, bssid(c));
         }
         if (!wasMoving && moving(c)) schedule(c);
     }
@@ -271,11 +287,14 @@ final class LocationLog {
      */
     static void flush(Context c, long timeoutMs, boolean heartbeat) {
         while (true) {
-            long sent = Policy.prefs(c).getLong("track_sent", 0);
+            // Readings taken while locked have their own cursor: older ones may still wait in the log itself.
+            boolean locked = DirectBoot.locked(c);
+            String cursor = locked ? SENT_LOCKED : "track_sent";
+            long sent = Policy.prefs(c).getLong(cursor, 0);
             JSONArray batch = new JSONArray();
             long newest = sent;
             synchronized (LocationLog.class) {
-                JSONArray log = load(c);
+                JSONArray log = load(locked ? lockedFile(c) : store(c));
                 for (int i = 0; i < log.length() && batch.length() < BATCH; i++) {
                     JSONObject e = log.optJSONObject(i);
                     if (e == null || e.optLong("u") <= sent) continue;
@@ -283,9 +302,10 @@ final class LocationLog {
                     newest = Math.max(newest, e.optLong("u"));
                 }
             }
-            // App use since the last send travels with the readings (see AppUsage).
+            // App use since the last send travels with the readings (see AppUsage). Android can't list it before
+            // the first unlock, so it waits.
             long appsSent = Policy.prefs(c).getLong("usage_sent", System.currentTimeMillis() - EVERY_MS);
-            JSONArray apps = AppUsage.sessionsSince(c, appsSent);
+            JSONArray apps = locked ? new JSONArray() : AppUsage.sessionsSince(c, appsSent);
             if (batch.length() == 0 && apps.length() == 0 && !heartbeat) return;
             try {
                 JSONObject o = Remote.msg("track");
@@ -298,9 +318,10 @@ final class LocationLog {
             }
             Policy.prefs(c)
                     .edit()
-                    .putLong("track_sent", newest)
+                    .putLong(cursor, newest)
                     .putLong("usage_sent", AppUsage.newestEnd(apps, appsSent))
                     .commit();
+            if (locked) dropSent(c, newest);
             heartbeat = false;
             if (batch.length() < BATCH) return;
         }
@@ -313,7 +334,7 @@ final class LocationLog {
                             try {
                                 JSONArray out = new JSONArray();
                                 synchronized (LocationLog.class) {
-                                    JSONArray log = load(c);
+                                    JSONArray log = load(store(c));
                                     for (int i = 0; i < log.length(); i++) {
                                         JSONObject e = log.optJSONObject(i);
                                         if (e != null && e.optLong("to") >= since) out.put(forParents(e));
@@ -342,7 +363,7 @@ final class LocationLog {
         try {
             JSONArray log;
             synchronized (LocationLog.class) {
-                log = load(c);
+                log = load(store(c));
             }
             JSONObject e = log.length() == 0 ? null : log.optJSONObject(log.length() - 1);
             if (e == null || !e.has("lat")) return null;
@@ -377,7 +398,7 @@ final class LocationLog {
         long lastTo = 0;
         int count;
         synchronized (LocationLog.class) {
-            JSONArray log = load(c);
+            JSONArray log = load(store(c));
             count = log.length();
             for (int i = 0; i < count; i++) {
                 JSONObject e = log.optJSONObject(i);
@@ -395,13 +416,66 @@ final class LocationLog {
 
     // ---------- storage ----------
 
+    /** The send cursor for {@link #lockedFile}, as "track_sent" is for the log. */
+    private static final String SENT_LOCKED = "track_sent_locked";
+
     private static File file(Context c) {
         return new File(c.getFilesDir(), "track.json");
     }
 
-    private static JSONArray load(Context c) {
+    /** Readings taken before the first unlock, in storage that can be opened then. */
+    private static File lockedFile(Context c) {
+        return new File(c.createDeviceProtectedStorageContext().getFilesDir(), "track-locked.json");
+    }
+
+    /**
+     * The file readings go to now. After an unlock, first moves the readings taken before it into the log. Call
+     * with the log lock held, and use the one answer for a whole read and save: the phone may be unlocked in
+     * between, and the few readings from before must not replace the log.
+     */
+    private static File store(Context c) {
+        File before = lockedFile(c);
+        if (DirectBoot.locked(c)) return before;
+        File log = file(c);
+        if (before.isFile() && save(log, joined(load(log), load(before)))) {
+            if (!before.delete()) Log.w(Policy.TAG, "track: locked readings not deleted");
+            Policy.prefs(c).edit().remove(SENT_LOCKED).apply();
+        }
+        return log;
+    }
+
+    /** {@code log} with the {@code later} readings added, without any it already has (a move cut short). */
+    private static JSONArray joined(JSONArray log, JSONArray later) {
+        java.util.Set<Long> known = new java.util.HashSet<>();
+        for (int i = 0; i < log.length(); i++) {
+            JSONObject e = log.optJSONObject(i);
+            if (e != null) known.add(e.optLong("t"));
+        }
+        for (int i = 0; i < later.length(); i++) {
+            JSONObject e = later.optJSONObject(i);
+            if (e != null && known.add(e.optLong("t"))) log.put(e);
+        }
+        return log;
+    }
+
+    /** Removes readings the parents have (changed no later than {@code sent}) from the locked file, but the last. */
+    private static void dropSent(Context c, long sent) {
+        synchronized (LocationLog.class) {
+            File f = lockedFile(c);
+            JSONArray log = load(f);
+            if (log.length() < 2) return;
+            JSONArray rest = new JSONArray();
+            for (int i = 0; i < log.length(); i++) {
+                JSONObject e = log.optJSONObject(i);
+                boolean last = i == log.length() - 1;
+                if (e != null && (last || e.optLong("u") > sent)) rest.put(e);
+            }
+            save(f, rest);
+        }
+    }
+
+    private static JSONArray load(File f) {
         try {
-            File f = file(c);
             if (!f.isFile()) return new JSONArray();
             return new JSONArray(new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8));
         } catch (Exception e) {
@@ -410,15 +484,17 @@ final class LocationLog {
         }
     }
 
-    /** Writes the log through a temp file, so a crash mid-write can't lose it. */
-    private static void save(Context c, JSONArray log) {
+    /** Writes {@code log} to {@code f} through a temp file, so a crash mid-write can't lose it; false if it failed. */
+    private static boolean save(File f, JSONArray log) {
         try {
-            File tmp = new File(c.getFilesDir(), "track.json.tmp");
+            File tmp = new File(f.getPath() + ".tmp");
             Files.write(tmp.toPath(), log.toString().getBytes(StandardCharsets.UTF_8));
-            if (!tmp.renameTo(file(c))) Log.w(Policy.TAG, "track save: rename failed");
+            if (tmp.renameTo(f)) return true;
+            Log.w(Policy.TAG, "track save: rename failed");
         } catch (Exception e) {
             Log.w(Policy.TAG, "track save: " + e);
         }
+        return false;
     }
 
     /** Drops entries that ended more than 7 days ago, and the oldest beyond the size cap. */

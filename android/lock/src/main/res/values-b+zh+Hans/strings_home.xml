@@ -95,6 +95,10 @@
     <string name="home_event_turned_on">已开机</string>
     <!-- %1$d is the battery level in percent -->
     <string name="home_event_turned_on_battery">已开机（电量 %1$d%%）</string>
+    <!-- The same, when the phone restarted and nobody has unlocked its screen since -->
+    <string name="home_event_turned_on_locked">已开机，尚未解锁</string>
+    <!-- %1$d is the battery level in percent -->
+    <string name="home_event_turned_on_locked_battery">已开机，尚未解锁（电量 %1$d%%）</string>
     <!-- %1$s is the phone's name as the parents set it -->
     <string name="home_event_ring_stopped_by">%1$s 停止了响铃</string>
     <!-- Used instead of the one above when the phone has no name -->

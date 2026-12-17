@@ -7,6 +7,7 @@ import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.media.RingtoneManager;
+import android.media.ToneGenerator;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -28,6 +29,9 @@ final class Ringer {
 
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static MediaPlayer player;
+    /** Rings instead of {@link #player} when the phone's alarm sound can't be played. */
+    private static ToneGenerator tone;
+
     private static int savedVolume = -1;
     private static int savedFilter = -1;
     private static String caller = "";
@@ -72,8 +76,8 @@ final class Ringer {
         am.setStreamVolume(AudioManager.STREAM_ALARM, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), 0);
         liftTotalSilence(app);
 
+        MediaPlayer mp = new MediaPlayer();
         try {
-            MediaPlayer mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -84,8 +88,10 @@ final class Ringer {
             mp.start();
             player = mp;
         } catch (Exception e) {
-            // No alarm sound (e.g. set to None): keep the vibration and the screen; stop() still cleans up.
+            // No alarm sound (set to None, or a file that can't be read before the first unlock).
             Log.w(Policy.TAG, "ring sound: " + e);
+            mp.release();
+            startTone();
         }
 
         Vibrator v = app.getSystemService(Vibrator.class);
@@ -117,6 +123,10 @@ final class Ringer {
             }
             mp.release();
         }
+        if (tone != null) {
+            tone.release();
+            tone = null;
+        }
 
         Context app = c != null ? c.getApplicationContext() : appCtx;
         Vibrator v = app.getSystemService(Vibrator.class);
@@ -144,10 +154,25 @@ final class Ringer {
         Policy.prefs(c).edit().remove("ring_saved_volume").apply();
     }
 
+    /** Shows the ring screen. Without it the phone must still ring, so a failure is only logged. */
     private static void showScreen(Context app) {
-        ScreenService.dismissShade();
-        app.startActivity(new Intent(app, RingActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        try {
+            ScreenService.dismissShade();
+            app.startActivity(new Intent(app, RingActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        } catch (RuntimeException e) {
+            Log.w(Policy.TAG, "ring screen: " + e);
+        }
+    }
+
+    /** Rings with a tone Android makes itself, which needs no sound file. If that fails too, it only vibrates. */
+    private static void startTone() {
+        try {
+            tone = new ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME);
+            tone.startTone(ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK);
+        } catch (RuntimeException e) {
+            Log.w(Policy.TAG, "ring tone: " + e);
+        }
     }
 
     private static Uri alarmSound() {
