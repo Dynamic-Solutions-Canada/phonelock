@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,7 +46,7 @@ fun QrScanner(onResult: (String) -> Unit, onCancel: () -> Unit) {
     LaunchedEffect(Unit) { if (!granted) ask.launch(Manifest.permission.CAMERA) }
 
     if (!granted) {
-        Column(Modifier.padding(24.dp)) {
+        Column(Modifier.safeDrawingPadding().padding(24.dp)) {
             Text(stringResource(R.string.setup_camera_needed))
             Button(onClick = { ask.launch(Manifest.permission.CAMERA) }) { Text(stringResource(R.string.setup_allow_camera)) }
             Button(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
@@ -88,7 +89,7 @@ fun QrScanner(onResult: (String) -> Unit, onCancel: () -> Unit) {
             }, ContextCompat.getMainExecutor(c))
             view
         })
-        Column(Modifier.align(Alignment.BottomCenter).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.setup_point_at_code), color = MaterialTheme.colorScheme.onPrimary)
             Button(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
         }

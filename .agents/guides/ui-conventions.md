@@ -7,7 +7,8 @@ The shared Android rules (Material 3 with dynamic colour, the About block, one d
 
 ## Building blocks
 
-- **Theme:** every activity's `setContent` starts with `AppTheme { }` (`AppTheme.kt`). Nothing else sets a colour scheme or wraps a `Surface` around a whole screen.
+- **Theme:** every activity's `setContent` starts with `AppTheme { }` (`AppTheme.kt`). Nothing else sets a colour scheme or wraps a `Surface` around a whole screen. Its `onCreate` also calls `enableEdgeToEdge()`, so the status bar icons match light or dark mode, and every screen keeps clear of the bars with `safeDrawingPadding()`.
+- **Buttons on a coloured card:** use the card's own text colour (`onTertiaryContainer`, `onErrorContainer`), never the default `primary`, which some wallpaper palettes make unreadable there. The emergency panel's are `PanelButton` (`EmergencyUi.kt`).
 - **Pages:** a sub-page is a `Page(title, onBack)` (`DeviceScreens.kt`): fixed top bar with a back arrow, a scrolling body, and a progress line under the title whose space is always kept, so waiting never moves the content. Pages are routed by the `page` string in `MainScreen` (`MainActivity.kt`); a page opened from another page goes back to that page, not to the main screen (Settings to Diagnostics, Fix setup and About; About to Third-party notices).
 - **Sections:** a page's groups are `Section(title)` cards (`MainActivity.kt`). Don't wrap a card around a section or put a section inside another.
 - **Rows:** every list row is `ListRow` (`ListRow.kt`), with a 40 dp `SymbolBadge` (an emoji) or a letter badge on the left, a title, one detail line, and a ⋮ menu for row actions. Settings rows are `ListRow`s with a symbol, a title and a line saying what they do. Raise `titleLines` for labels that must be read whole in long languages.

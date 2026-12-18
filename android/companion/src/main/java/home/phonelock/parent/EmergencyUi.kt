@@ -5,6 +5,8 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -33,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -145,27 +148,46 @@ internal fun EmergencyPanel(a: EmergencyAlerts.Sos, onClose: (() -> Unit)?, askP
                 if (!a.cancelled && EmergencyAlerts.me() !in a.acks) {
                     Button(
                         onClick = { EmergencyAlerts.ack(a.id) },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        ),
                     ) { Text(stringResource(R.string.alerts_emergency_ack)) }
                 }
                 a.number?.let { n ->
-                    OutlinedButton(onClick = {
+                    PanelButton(stringResource(R.string.alerts_emergency_call_her), onDanger) {
                         runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$n"))) }
-                    }) { Text(stringResource(R.string.alerts_emergency_call_her)) }
+                    }
                 }
-                if (a.ringing) OutlinedButton(onClick = { EmergencyAlerts.silence(a.id) }) { Text(stringResource(R.string.alerts_emergency_silence)) }
+                if (a.ringing) PanelButton(stringResource(R.string.alerts_emergency_silence), onDanger) { EmergencyAlerts.silence(a.id) }
                 // Hidden while paused: the note above the panel has Resume.
                 if (pausedUntil == null || tick >= pausedUntil) {
-                    OutlinedButton(onClick = { pausing = true }) { Text(stringResource(R.string.alerts_emergency_pause)) }
+                    PanelButton(stringResource(R.string.alerts_emergency_pause), onDanger) { pausing = true }
                 }
-                TextButton(onClick = {
-                    EmergencyAlerts.dismiss(a.id)
-                    onClose?.invoke()
-                }) { Text(stringResource(R.string.alerts_dismiss)) }
+                TextButton(
+                    onClick = {
+                        EmergencyAlerts.dismiss(a.id)
+                        onClose?.invoke()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = onDanger),
+                ) { Text(stringResource(R.string.alerts_dismiss)) }
             }
         }
     }
     if (pausing) PauseAlarmDialog(a) { pausing = false }
+}
+
+/**
+ * An outlined button on the [EmergencyPanel], with text and outline in [color], the panel's own text colour:
+ * the theme's primary colour can be nearly the same as the panel behind it (see [HintButton]).
+ */
+@Composable
+private fun PanelButton(label: String, color: Color, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
+        border = BorderStroke(1.dp, color),
+    ) { Text(label) }
 }
 
 /**
@@ -178,6 +200,7 @@ class EmergencyActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge() // bar icons that match light or dark mode, as in MainActivity
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         shown = intent

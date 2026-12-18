@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -66,6 +67,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Status and navigation bar icons that match light or dark mode: the manifest's theme is always dark, so
+        // without this they stay white on a light screen.
+        enableEdgeToEdge()
         // A recreated activity still carries its original intent; read it only if it wasn't used yet.
         if (savedInstanceState?.getBoolean(INTENT_USED) != true) readIntent(intent)
         savedInstanceState?.getString(SELECTED)?.let { selected.value = it }
