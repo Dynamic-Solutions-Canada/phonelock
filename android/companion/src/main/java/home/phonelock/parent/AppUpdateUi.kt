@@ -3,7 +3,6 @@ package home.phonelock.parent
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,8 +58,8 @@ internal fun AppUpdateHint(now: Long) {
     HintCard(stringResource(R.string.device_app_available, st.latest)) {
         // At the start like the other cards' buttons, with Update after Later, as a dialog orders its buttons.
         Row {
-            TextButton(onClick = { AppUpdate.later() }) { Text(stringResource(R.string.device_app_later)) }
-            TextButton(onClick = { AppUpdate.install() }) { Text(stringResource(R.string.device_app_update)) }
+            HintButton(stringResource(R.string.device_app_later)) { AppUpdate.later() }
+            HintButton(stringResource(R.string.device_app_update)) { AppUpdate.install() }
         }
     }
 }

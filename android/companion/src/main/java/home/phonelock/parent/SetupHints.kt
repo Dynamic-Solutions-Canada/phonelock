@@ -11,6 +11,7 @@ import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +67,7 @@ private fun PermissionHint(text: String, granted: (Context) -> Boolean, settings
     }
     if (ok) return
     HintCard(text) {
-        TextButton(onClick = { runCatching { ctx.startActivity(settings(ctx)) } }) { Text(stringResource(R.string.allow)) }
+        HintButton(stringResource(R.string.allow)) { runCatching { ctx.startActivity(settings(ctx)) } }
     }
 }
 
@@ -95,11 +96,14 @@ internal fun LostDevicesHint() {
     val lost by Hub.lostDevices.collectAsState()
     if (lost.isEmpty()) return
     HintCard(stringResource(R.string.main_lost_devices, lost.joinToString(", "))) {
-        TextButton(onClick = { Hub.forgetLostDevices() }) { Text(stringResource(R.string.main_lost_devices_forget)) }
+        HintButton(stringResource(R.string.main_lost_devices_forget)) { Hub.forgetLostDevices() }
     }
 }
 
-/** The shape every setup prompt and warning on the main screen shares: [text] and an optional [action]. */
+/**
+ * The shape every setup prompt and warning on the main screen shares: [text] and an optional [action], whose
+ * buttons are [HintButton]s.
+ */
 @Composable
 internal fun HintCard(text: String, action: (@Composable () -> Unit)? = null) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
@@ -108,4 +112,16 @@ internal fun HintCard(text: String, action: (@Composable () -> Unit)? = null) {
             action?.invoke()
         }
     }
+}
+
+/**
+ * A button on a [HintCard]. It takes the card's own text colour: a plain text button uses the theme's primary
+ * colour, which some wallpapers' dark palettes make nearly the same as the card behind it.
+ */
+@Composable
+internal fun HintButton(label: String, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick,
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer),
+    ) { Text(label) }
 }

@@ -67,7 +67,7 @@ private fun PausedAlarmHint(dev: String) {
         now = maxOf(System.currentTimeMillis(), until)
     }
     HintCard(stringResource(R.string.alerts_emergency_paused_hint, Hub.deviceName(dev), time(until))) {
-        TextButton(onClick = { EmergencyAlerts.resume(dev) }) { Text(stringResource(R.string.alerts_emergency_resume)) }
+        HintButton(stringResource(R.string.alerts_emergency_resume)) { EmergencyAlerts.resume(dev) }
     }
 }
 
