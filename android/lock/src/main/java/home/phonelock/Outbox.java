@@ -27,20 +27,36 @@ final class Outbox {
 
     /** Queues an alert for the parents (a notification on their phones) and tries to send it now. */
     static void alert(Context c, String text) {
-        add(c, text, false, null);
+        add(c, text, false, null, null);
     }
 
     /** Like {@link #alert}, also saying where the device last was ({@code where}, see LocationLog#lastPlace). */
     static void alert(Context c, String text, JSONObject where) {
-        add(c, text, false, where);
+        add(c, text, false, where, null);
     }
 
     /** Queues routine news for the parents' activity lists, without a notification. */
     static void note(Context c, String text) {
-        add(c, text, true, null);
+        add(c, text, true, null, null);
     }
 
-    private static void add(Context c, String text, boolean quiet, JSONObject where) {
+    /**
+     * Queues "Turned on" ({@code text}) like {@link #note}, marked with when the phone started ({@code bootAt}, ms)
+     * and the battery {@code level} (-1 if unknown), so the parents' apps can turn a quick restart's "Turning off"
+     * into "Restarted".
+     */
+    static void turnedOn(Context c, String text, long bootAt, int level) {
+        try {
+            JSONObject on = new JSONObject().put("on", bootAt);
+            if (level >= 0) on.put("onBatt", level);
+            add(c, text, true, null, on);
+        } catch (Exception e) {
+            Log.w(Policy.TAG, "outbox: " + e);
+        }
+    }
+
+    /** Queues an item; {@code on} holds the "Turned on" fields to send with it, null for anything else. */
+    private static void add(Context c, String text, boolean quiet, JSONObject where, JSONObject on) {
         if (!Remote.paired(c)) return; // nobody to tell yet; don't pile up notes
         synchronized (Outbox.class) {
             try {
@@ -54,6 +70,7 @@ final class Outbox {
                         .put("at", System.currentTimeMillis())
                         .put("id", Crypto.randomId());
                 if (where != null) item.put("where", where);
+                if (on != null) item.put("onFields", on);
                 a.put(item);
                 p.edit().putString("outbox_alerts", a.toString()).commit();
             } catch (Exception e) {
@@ -146,6 +163,14 @@ final class Outbox {
                     o.put("text", late ? c.getString(R.string.events_late, text, Remote.time(c, at)) : text);
                     if (next.optBoolean("quiet")) o.put("quiet", true);
                     if (next.has("where")) o.put("where", next.getJSONObject("where"));
+                    // "Turned on": when the phone started (not when sent, which may be much later), and its battery.
+                    JSONObject on = next.optJSONObject("onFields");
+                    if (on != null) {
+                        for (java.util.Iterator<String> k = on.keys(); k.hasNext(); ) {
+                            String key = k.next();
+                            o.put(key, on.get(key));
+                        }
+                    }
                     sent = Remote.publishNow(c, o, SEND_TIMEOUT_MS);
                 } catch (Exception e) {
                     sent = false;

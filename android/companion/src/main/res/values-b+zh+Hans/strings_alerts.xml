@@ -47,6 +47,8 @@
     <string name="alerts_action_allow_30_min">允许 30 分钟</string>
 
     <!-- Quiet-phone alerts. %1$s is a length of time such as "1 h 10 min". -->
+    <string name="alerts_restarted">已重新启动</string>
+    <string name="alerts_restarted_battery">已重新启动（电量 %1$d%%）</string>
     <string name="alerts_heard_again">手机已恢复联系</string>
     <string name="alerts_heard_again_after">手机在失联 %1$s 后恢复联系</string>
     <string name="alerts_quiet_for">手机已有 %1$s 没有消息。</string>

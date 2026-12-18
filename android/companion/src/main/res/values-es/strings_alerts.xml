@@ -47,6 +47,8 @@
     <string name="alerts_action_allow_30_min">Permitir 30 min</string>
 
     <!-- Quiet-phone alerts. %1$s is a length of time such as "1 h 10 min". -->
+    <string name="alerts_restarted">Se reinició</string>
+    <string name="alerts_restarted_battery">Se reinició (batería al %1$d%%)</string>
     <string name="alerts_heard_again">El teléfono vuelve a dar señales</string>
     <string name="alerts_heard_again_after">El teléfono vuelve a dar señales tras %1$s</string>
     <string name="alerts_quiet_for">El teléfono no da señales desde hace %1$s.</string>

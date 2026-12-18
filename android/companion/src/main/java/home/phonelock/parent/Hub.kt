@@ -741,6 +741,9 @@ object Hub {
                     return
                 }
                 if (m.optBoolean("off")) QuietWatch.noteOff(dev, ts)
+                // "Turned on" soon after "Turning off": that notice becomes "Restarted" (it stays in Activity as both).
+                val onAt = m.optLong("on")
+                if (onAt > 0 && QuietWatch.restarted(dev, onAt)) notifyRestarted(dev, m.optInt("onBatt", -1))
                 // A last-gasp notice (low battery, turning off) says where the phone last was: add the place to
                 // the text, which means looking up the address first, off this thread.
                 val where = m.optJSONObject("where")
@@ -818,10 +821,33 @@ object Hub {
         val by = m.optString("by").takeIf { it.isNotEmpty() }
         when {
             by != null && by == _parentName.value -> {}
+
             m.optBoolean("quiet") -> {}
+
             by != null -> notify(dev, text, null, channel = "others")
-            else -> notify(dev, text, null)
+
+            // An off notice whose restart was already reported ("Restarted" is showing) is out of date.
+            m.optBoolean("off") && QuietWatch.restartedAfter(dev, ts) -> {}
+
+            else -> notify(dev, text, null, id = if (m.optBoolean("off")) offNoticeId(dev) else null)
         }
+    }
+
+    /** The one notification id for [dev]'s "Turning off", so a quick restart can replace it. */
+    private fun offNoticeId(dev: String) = ("off:$dev").hashCode()
+
+    /**
+     * Replaces [dev]'s "Turning off" notification with "Restarted", with the battery [level] when it turned on
+     * (-1: unknown). Silent while the off notice is still shown (it already made a sound); if the parent dismissed
+     * it, this one alerts once, since they may still think the phone is off.
+     */
+    private fun notifyRestarted(dev: String, level: Int) {
+        val text = if (level >= 0) {
+            Strings.get(R.string.alerts_restarted_battery, level)
+        } else {
+            Strings.get(R.string.alerts_restarted)
+        }
+        notify(dev, text, null, id = offNoticeId(dev), alertOnce = true)
     }
 
     /**
@@ -1014,8 +1040,19 @@ object Hub {
         nm.createNotificationChannel(NotificationChannel("service", Strings.get(R.string.alerts_channel_service), NotificationManager.IMPORTANCE_MIN))
     }
 
-    /** Posts [text] for [dev]; with a request [r] it gets answer buttons. [channel] overrides the default. */
-    internal fun notify(dev: String, text: String, r: Request?, channel: String? = null, allowScreen: String? = null) {
+    /**
+     * Posts [text] for [dev]; with a request [r] it gets answer buttons. [channel] overrides the default. [id]
+     * replaces the notification posted with that id, if still shown; with [alertOnce] that replacement makes no sound.
+     */
+    internal fun notify(
+        dev: String,
+        text: String,
+        r: Request?,
+        channel: String? = null,
+        allowScreen: String? = null,
+        id: Int? = null,
+        alertOnce: Boolean = false,
+    ) {
         channels(app)
         val open = PendingIntent.getActivity(
             app,
@@ -1029,6 +1066,7 @@ object Hub {
             .setContentText(text)
             .setContentIntent(open)
             .setAutoCancel(true)
+            .setOnlyAlertOnce(alertOnce)
         if (r != null) {
             fun action(label: String, kind: String, minutes: Long, code: Int) = Notification.Action.Builder(
                 null,
@@ -1047,7 +1085,7 @@ object Hub {
             b.addAction(Notification.Action.Builder(null, Strings.get(R.string.alerts_action_choose_time), open).build())
             b.addAction(action(Strings.get(R.string.deny), "deny", 0, base + 2))
         }
-        val nid = r?.req?.hashCode() ?: (System.currentTimeMillis() and 0x7fffffff).toInt()
+        val nid = id ?: r?.req?.hashCode() ?: (System.currentTimeMillis() and 0x7fffffff).toInt()
         if (allowScreen != null) {
             b.addAction(
                 Notification.Action.Builder(

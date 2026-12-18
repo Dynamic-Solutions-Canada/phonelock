@@ -34,10 +34,16 @@ object QuietWatch {
 
     /** A shutdown notice this close to the last message means the silence is the phone being off. */
     private const val OFF_MARGIN_MS = 60_000L
+
+    /** Turned on again within this long of "Turning off" (both by its clock) counts as a restart. */
+    private const val RESTART_MS = 10 * 60_000L
     private const val TAG = "QuietWatch"
 
     private lateinit var app: Context
     private val prefs by lazy { QuietPrefs(app) }
+
+    /** Device -> when it last said it turned on (its clock), while this app runs. */
+    private val turnedOnAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     private val _minutes = MutableStateFlow<Map<String, Int>>(emptyMap())
 
@@ -62,6 +68,25 @@ object QuietWatch {
     fun noteOff(dev: String, ts: Long) {
         prefs.setOffAt(dev, ts)
     }
+
+    /**
+     * [dev] says it turned on at [at] (its clock): whether that follows its last "Turning off" closely enough to
+     * call it a restart, so that notice can say "Restarted" instead of leaving the phone looking off. Remembers
+     * [at] for [restartedAfter].
+     */
+    fun restarted(dev: String, at: Long): Boolean {
+        turnedOnAt[dev] = maxOf(at, turnedOnAt[dev] ?: 0)
+        return isRestart(prefs.offAt(dev), at)
+    }
+
+    /**
+     * Whether a "Turning off" from [dev] at [offAt] (its clock) is already known to have been a restart: its
+     * "Turned on" was handled first (an off notice waits for its address lookup), so that notice is out of date.
+     */
+    fun restartedAfter(dev: String, offAt: Long): Boolean = isRestart(offAt, turnedOnAt[dev] ?: 0)
+
+    /** Whether turning on at [onAt] after "Turning off" at [offAt] (both the device's clock, 0: unknown) is a restart. */
+    internal fun isRestart(offAt: Long, onAt: Long) = offAt > 0 && onAt >= offAt && onAt - offAt <= RESTART_MS
 
     /**
      * A message from [dev] arrived: if a quiet alert went out for the silence before it, say it's back.

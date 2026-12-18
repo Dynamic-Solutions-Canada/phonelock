@@ -49,6 +49,9 @@
     <string name="alerts_action_allow_30_min">Allow for 30 min</string>
 
     <!-- Quiet-phone alerts. %1$s is a length of time such as "1 h 10 min". -->
+    <!-- Replaces "Turning off" when the phone turned on again within minutes. -->
+    <string name="alerts_restarted">Restarted</string>
+    <string name="alerts_restarted_battery">Restarted (battery %1$d%%)</string>
     <string name="alerts_heard_again">Heard from the phone again</string>
     <string name="alerts_heard_again_after">Heard from the phone again after %1$s</string>
     <string name="alerts_quiet_for">No word from the phone for %1$s.</string>

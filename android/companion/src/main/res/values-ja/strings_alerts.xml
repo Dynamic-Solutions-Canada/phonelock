@@ -47,6 +47,8 @@
     <string name="alerts_action_allow_30_min">30 分許可</string>
 
     <!-- Quiet-phone alerts. %1$s is a length of time such as "1 h 10 min". -->
+    <string name="alerts_restarted">再起動しました</string>
+    <string name="alerts_restarted_battery">再起動しました（バッテリー %1$d%%）</string>
     <string name="alerts_heard_again">スマートフォンから再び応答がありました</string>
     <string name="alerts_heard_again_after">%1$s ぶりにスマートフォンから応答がありました</string>
     <string name="alerts_quiet_for">スマートフォンから %1$s 応答がありません。</string>

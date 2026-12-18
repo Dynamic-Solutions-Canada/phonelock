@@ -51,7 +51,10 @@ public class BootReceiver extends BroadcastReceiver {
         if (DirectBoot.locked(c) && !Remote.paired(c)) return;
         DirectBoot.markStarted(c);
         // Pairs with "Turning off": parents see when it came back, even if it starts without signal.
-        Outbox.note(c, turnedOn(c, Battery.level(c), DirectBoot.needsUnlock(c)));
+        int level = Battery.level(c);
+        // When it started, which may be well before this runs (the pairing may be readable only after the unlock).
+        long bootAt = System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime();
+        Outbox.turnedOn(c, turnedOn(c, level, DirectBoot.needsUnlock(c)), bootAt, level);
     }
 
     /** "Turned on", with the battery {@code level} unless it is unknown (-1), and whether it still waits for an unlock. */
