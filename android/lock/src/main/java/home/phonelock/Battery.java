@@ -16,7 +16,7 @@ import org.json.JSONObject;
 final class Battery {
     /** Alert threshold used until a parent picks one, in percent. */
     static final int DEFAULT_ALERT = 15;
-    /** Levels above threshold + this re-arm the alert, so hovering around it doesn't alert repeatedly. */
+    /** Only levels above threshold + this re-arm the alert, so hovering around it doesn't alert repeatedly. */
     private static final int REARM_MARGIN = 5;
     /** How long a shutdown may hold up to get its notice out. */
     private static final long SHUTDOWN_SEND_MS = 4_000;
@@ -103,9 +103,22 @@ final class Battery {
     }
 
     /**
+     * Whether a sent low-battery alert may fire again: only once the level is clearly above the threshold
+     * {@code at}. Charging alone doesn't count, because a loose cable or a badly placed wireless charger
+     * starts and stops all night, and each stop would alert again.
+     */
+    static boolean rearms(int level, int at) {
+        return level > at + REARM_MARGIN;
+    }
+
+    /** Whether the low-battery alert is due at {@code level}, given the threshold {@code at} (0: off). */
+    static boolean alertDue(int level, int at, boolean charging, boolean alerted) {
+        return at > 0 && !alerted && !charging && level <= at;
+    }
+
+    /**
      * Fires the low-battery alert once per discharge: when the level reaches the threshold while not
-     * charging. The latch is persisted so a service restart doesn't alert again; charging or climbing
-     * clearly above the threshold re-arms it.
+     * charging. The latch is persisted so a service restart doesn't alert again.
      */
     private static void onChanged(Context c, int level, boolean charging) {
         if (level < 0) return;
@@ -113,11 +126,11 @@ final class Battery {
         android.content.SharedPreferences p = Policy.prefs(c);
         boolean alerted = p.getBoolean("batt_alerted", false);
 
-        if (charging || level > at + REARM_MARGIN) {
+        if (rearms(level, at)) {
             if (alerted) p.edit().putBoolean("batt_alerted", false).apply();
             return;
         }
-        if (at == 0 || alerted || level > at) return;
+        if (!alertDue(level, at, charging, alerted)) return;
 
         p.edit().putBoolean("batt_alerted", true).apply();
         // Where she last was goes with it, in case the phone dies before the parents look.
